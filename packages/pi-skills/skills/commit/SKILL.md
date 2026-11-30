@@ -82,15 +82,17 @@ Determine the conventions to follow by this precedence:
 2. explicit repository policy (`AGENTS.md`, `CONTRIBUTING.md`, commit templates,
    hook or linter configuration, and package guidance);
 3. the repository's implicit style — the dominant pattern sustained over time in
-   commit history (also check `git log --no-merges -n 20 -- path/to/area` for
-   the touched area and `git log --no-merges -n 15 --format=medium` when
-   subjects alone are not enough), covering message format, language, casing,
-   scope/subsystem prefixes, trailers, and how commits group or split tests,
-   docs, and generated files; judge across a broad span of time rather than a
-   short recent sample that a single PR, contributor burst, or bot batch can
-   skew, and when the project's style clearly evolved, follow the current
-   sustained norm;
+   commit history, covering subject format, language, casing, scope or subsystem
+   prefixes, trailers, and how commits group or split tests, docs, and generated
+   files;
 4. this skill's defaults below.
+
+Check `git log --no-merges -n 20 -- path/to/area` for the touched area and
+`git log --no-merges -n 15 --format=medium` when subjects alone are not enough.
+Judge across a broad span of time rather than a short recent sample that a
+single PR, contributor burst, or bot batch can skew, and when the project's
+style clearly evolved, follow the current sustained norm. A history without
+commit bodies is not a reason to omit one (see "Write the body").
 
 When contributing to an existing or open-source project, matching its explicit
 and implicit norms takes priority over this skill's defaults. Use the
@@ -224,7 +226,7 @@ English Conventional Commit default, format the message as:
 ```text
 <type>(<scope>)[!]: <imperative summary>
 
-<optional body>
+<body>
 
 <optional footer(s)>
 ```
@@ -245,18 +247,62 @@ The subject must:
 - stay at or below 72 characters; and
 - state a concrete outcome rather than "update," "changes," or filenames.
 
-Add a body only when it explains motivation, user-visible impact, trade-offs,
-compatibility, migration, or durable rationale that the subject cannot. Do not
-narrate the diff. Separate it with a blank line and wrap prose at 72 characters.
 When a commit introduces a breaking change, always include `!` before the colon
 in the subject and explain what broke and how to migrate in the body or a
 `BREAKING CHANGE:` footer.
 
-In message-only mode, base suggestions only on the inspected diff and stop after
-returning the proposed message; do not stage or commit. Use the staged diff when
-the index is non-empty. If staged and unstaged changes represent different
-purposes and the user did not identify one, ask which patch the message should
-describe.
+### Write the body
+
+Write a body unless the subject says everything a reader could ask (a plain
+version bump, a rename, a typo fix) or repository policy or the user forbids
+it, even when the history has few bodies. Write for someone reading
+`git blame` a year from now, who has the diff but not this session. Cover what
+applies, in roughly this order:
+
+1. **Situation:** what was wrong or missing, under which setup, version or
+   input. Quote the exact error, indented by two spaces.
+2. **Cause:** why it happens, when not obvious; cite commits as
+   `<short-hash> ("<subject>")`.
+3. **Change:** what the commit does, as behavior, in imperative mood.
+4. **Reasoning:** why this approach; alternatives tried or discussed and why
+   they were dropped.
+5. **Boundaries:** what stays the same or takes a different path.
+6. **Evidence:** what was built or tested and passed, documented behavior
+   relied on. Checks that were skipped or could not run belong in your reply
+   to the user, not in the commit.
+
+Most of this comes from the session: the errors hit, causes found, approaches
+dropped, checks run. Carry it over instead of leaving it behind, and be
+concrete (version, flag, errno, hash). Write only what the diff, command
+output, source read or the user established; leave out anything you did not
+check and side remarks unrelated to this change. Prose wrapped at 72 columns;
+no headings, no file-by-file narration, no restating the subject or the diff.
+Let length follow content.
+
+```text
+linux-rpi: vendor the tools __u128 backport
+
+nixos-26.11 ships linux-headers 7.3, whose arm64 UAPI headers
+(asm/ptrace.h, asm/sigcontext.h) use __u128. Kernel trees without
+upstream 10a47fb67340 ("tools: linux/types.h: Add 128-bit integer
+types for arm64 UAPI structures") lack the typedef in tools/, so
+building tools/bpf/resolve_btfids natively on aarch64 fails:
+
+  asm/ptrace.h:96:9: error: unknown type name '__u128'
+
+6fdf35c meant to handle this by reusing nixpkgs'
+kernelPatches.tools_128bit_types, but neither nixos-26.05 nor
+nixos-26.11 provides it, so the patch was silently skipped. Vendor the
+backport instead.
+
+Stable picked it up in 6.1.193, 6.6.163, 6.12.119 and 6.18.65, where
+it no longer applies, so only apply it to older trees.
+```
+
+In message-only mode, do not stage or commit; stop after returning the proposed
+message. Describe the staged diff when the index is non-empty, or the unstaged
+diff otherwise. If staged and unstaged changes represent different purposes and
+the user did not identify one, ask which patch the message should describe.
 
 ## Commit and verify
 
