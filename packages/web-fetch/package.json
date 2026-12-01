@@ -43,8 +43,7 @@
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "catalog:peer",
     "@earendil-works/pi-tui": "catalog:peer",
-    "typebox": "catalog:peer",
-    "@earendil-works/pi-ai": "catalog:peer"
+    "typebox": "catalog:peer"
   },
   "devDependencies": {
     "typescript": "catalog:",
@@ -52,7 +51,6 @@
     "@earendil-works/pi-tui": "catalog:",
     "@types/turndown": "^5.0.6",
     "@types/jsdom": "^28.0.3",
-    "@earendil-works/pi-ai": "catalog:",
     "typebox": "catalog:"
   },
   "scripts": {

@@ -13,7 +13,6 @@ import { truncateHead } from "@earendil-works/pi-coding-agent";
 import type { Static } from "typebox";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { StringEnum } from "@earendil-works/pi-ai";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -23,7 +22,7 @@ import {
   searchStaan,
 } from "./staan-client";
 import { extractDorks, sanitizeQuery, normalizeOffset } from "./query-parser";
-import { compactText } from "./utils";
+import { compactText, stringEnum } from "./utils";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -74,13 +73,13 @@ const ENRICHMENT_MAX_SNIPPETS = 5;
 const SearchParams = Type.Object({
   query: Type.String({ description: "Search query" }),
   market: Type.Optional(
-    StringEnum(SUPPORTED_MARKETS, {
+    stringEnum(SUPPORTED_MARKETS, {
       description:
         "Language/region of the results. Default: fr-fr (French results). Match the query's language, e.g. en-us for English queries.",
     }),
   ),
   type: Type.Optional(
-    StringEnum(["web", "news"] as const, {
+    stringEnum(["web", "news"] as const, {
       description: "Search type. Default: web",
     }),
   ),

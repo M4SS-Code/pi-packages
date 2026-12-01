@@ -3,6 +3,7 @@
  */
 
 import { keyHint } from "@earendil-works/pi-coding-agent";
+import { Type, type TUnsafe } from "typebox";
 
 import packageJson from "../package.json";
 
@@ -112,4 +113,21 @@ export function timeoutSignal(
       parentSignal?.removeEventListener("abort", onAbort);
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Tool parameter schemas
+// ---------------------------------------------------------------------------
+
+/**
+ * A string enum as `{ type: "string", enum: [...] }`, the shape Google's API
+ * and other providers without anyOf/const support accept. Built with TypeBox
+ * so `Static` infers the union; it matches the `StringEnum` Pi gives
+ * extensions, without depending on @earendil-works/pi-ai.
+ */
+export function stringEnum<const T extends readonly string[]>(
+  values: T,
+  options: { description?: string } = {},
+): TUnsafe<T[number]> {
+  return Type.Unsafe<T[number]>({ type: "string", enum: values, ...options });
 }

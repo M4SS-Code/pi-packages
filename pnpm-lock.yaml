@@ -164,9 +164,6 @@ settings:
 
 catalogs:
   default:
-    '@earendil-works/pi-ai':
-      specifier: '*'
-      version: 0.80.3
     '@earendil-works/pi-coding-agent':
       specifier: '*'
       version: 0.80.3
@@ -228,9 +225,6 @@ importers:
 
   packages/staan-search:
     devDependencies:
-      '@earendil-works/pi-ai':
-        specifier: 'catalog:'
-        version: 0.80.3(ws@8.23.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
         version: 0.80.3(ws@8.23.1)(zod@4.6.7)
@@ -253,9 +247,6 @@ importers:
         specifier: ^7.2.5
         version: 7.2.5
     devDependencies:
-      '@earendil-works/pi-ai':
-        specifier: 'catalog:'
-        version: 0.80.3(ws@8.23.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
         version: 0.80.3(ws@8.23.1)(zod@4.6.7)

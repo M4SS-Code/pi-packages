@@ -9,13 +9,12 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { StringEnum } from "@earendil-works/pi-ai";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRecentFetches } from "./cache";
 import { fetchUrl, type FetchUrlParams, type FetchUrlResult } from "./fetch";
 import { paginate } from "./page";
-import { USER_AGENT, compactText } from "./utils";
+import { USER_AGENT, compactText, stringEnum } from "./utils";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -63,7 +62,7 @@ const recentFetches = createRecentFetches();
 const WebFetchParams = Type.Object({
   url: Type.String({ description: "HTTP/HTTPS URL to fetch" }),
   format: Type.Optional(
-    StringEnum(["markdown", "html"] as const, {
+    stringEnum(["markdown", "html"] as const, {
       description: "Output format. Default: markdown",
     }),
   ),
