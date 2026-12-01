@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "turndown": "^7.2.5",
-    "jsdom": "^29.1.1"
+    "jsdom": "^31.0.1"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "catalog:peer",
@@ -50,7 +50,7 @@
     "@earendil-works/pi-coding-agent": "catalog:",
     "@earendil-works/pi-tui": "catalog:",
     "@types/turndown": "^5.0.6",
-    "@types/jsdom": "^28.0.3",
+    "@types/jsdom": "^30.0.0",
     "typebox": "catalog:"
   },
   "scripts": {
@@ -58,6 +58,6 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "engines": {
-    "node": ">=22.19.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }
