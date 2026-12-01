@@ -41,19 +41,19 @@
     "jsdom": "^29.1.1"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*",
-    "@earendil-works/pi-tui": "*",
-    "typebox": "^1.1.0",
-    "@earendil-works/pi-ai": "*"
+    "@earendil-works/pi-coding-agent": "catalog:peer",
+    "@earendil-works/pi-tui": "catalog:peer",
+    "typebox": "catalog:peer",
+    "@earendil-works/pi-ai": "catalog:peer"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@earendil-works/pi-coding-agent": "*",
-    "@earendil-works/pi-tui": "*",
+    "typescript": "catalog:",
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@earendil-works/pi-tui": "catalog:",
     "@types/turndown": "^5.0.6",
     "@types/jsdom": "^28.0.3",
-    "@earendil-works/pi-ai": "*",
-    "typebox": "^1.1.0"
+    "@earendil-works/pi-ai": "catalog:",
+    "typebox": "catalog:"
   },
   "scripts": {
     "check": "tsc --noEmit",
