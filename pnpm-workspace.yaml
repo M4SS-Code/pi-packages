@@ -10,3 +10,19 @@ allowBuilds:
   koffi: false
   # protobufjs postinstall only warns about version scheme — no build needed.
   protobufjs: false
+
+# Versions shared across packages. The default catalog is what we develop and
+# test against; `peer` holds the ranges published as peerDependencies. `pnpm
+# publish` replaces `catalog:` specifiers with these ranges.
+catalog:
+  "@earendil-works/pi-ai": "*"
+  "@earendil-works/pi-coding-agent": "*"
+  "@earendil-works/pi-tui": "*"
+  typebox: ^1.1.0
+  typescript: ^6.0.3
+catalogs:
+  peer:
+    "@earendil-works/pi-ai": "*"
+    "@earendil-works/pi-coding-agent": "*"
+    "@earendil-works/pi-tui": "*"
+    typebox: ^1.1.0
