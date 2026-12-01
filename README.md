@@ -26,7 +26,7 @@ We built these for our own way of using Pi; we focus on keeping the model's cont
 
 ## Setup
 
-Install each package with `pi install`:
+The extensions need Pi 1.6 or later. Install each package with `pi install`:
 
 ```bash
 # Extensions
