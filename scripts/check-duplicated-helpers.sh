@@ -64,6 +64,7 @@ check_block readBodyBounded '^export async function readBodyBounded' "$LLMS" "$S
 check_block timeoutSignal '^export function timeoutSignal' "$LLMS" "$STAAN" "$WEB"
 check_block atomicFileWrite '^export function atomicFileWrite' "$LLMS" "$DELEGATOR"
 check_block compactText '^export function compactText' "$STAAN" "$WEB"
+check_block stringEnum '^export function stringEnum' "$STAAN" "$WEB"
 check_line USER_AGENT '^export const USER_AGENT' "$LLMS" "$STAAN" "$WEB"
 
 # Every package ships the same MIT license; npm strips symlinks from tarballs,
