@@ -58,6 +58,6 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19.0"
   }
 }
