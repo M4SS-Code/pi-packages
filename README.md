@@ -46,9 +46,88 @@ The `search-delegator` package also requires `pi-subagents`:
 pi install npm:pi-subagents
 ```
 
-## Scaleway LLM Provider
+## Inference Providers We Use
 
-We considered publishing a Scaleway LLM Provider package but [hope to integrate it into Pi directly](https://github.com/earendil-works/pi/issues/6165) instead. For now, configure Scaleway manually in your local `~/.pi/agent/models.json`:
+We'd like Pi to support these providers directly (see the [Scaleway request](https://github.com/earendil-works/pi/issues/6165)), but that isn't planned for now, and they don't warrant a package of their own. Until then, configure them manually in your local `~/.pi/agent/models.json`.
+
+### Hetzner
+
+Hetzner's [Inference API](https://www.hetzner.com/ai/inference-api/) is OpenAI-compatible and runs in Hetzner's own EU data centers. Create an Inference Token in the [Hetzner Console](https://console.hetzner.com/create/inference-token) and export it as `HETZNER_INFERENCE_TOKEN`:
+
+```json
+{
+  "providers": {
+    "hetzner": {
+      "baseUrl": "https://inference.hetzner.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$HETZNER_INFERENCE_TOKEN",
+      "models": [
+        {
+          "id": "zai-org/GLM-5.3",
+          "name": "GLM 5.3",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "medium": null,
+            "xhigh": null,
+            "max": "max"
+          },
+          "contextWindow": 1048576,
+          "cost": {
+            "input": 0.63,
+            "output": 2.52,
+            "cacheRead": 0.158,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "zai-org/GLM-5.3-Flash",
+          "name": "GLM 5.3 Flash",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "medium": null,
+            "xhigh": null,
+            "max": "max"
+          },
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "cost": {
+            "input": 0.1,
+            "output": 0.4,
+            "cacheRead": 0.025,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "Aleph-Alpha/Kolibri-1",
+          "name": "Kolibri 1",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "max": "max"
+          },
+          "contextWindow": 262144,
+          "cost": {
+            "input": 0.07,
+            "output": 0.28,
+            "cacheRead": 0.018,
+            "cacheWrite": 0
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+Add the models you need from [Hetzner's model list](https://docs.hetzner.com/ai/inference-api/models/models-and-licences).
+
+### Scaleway
+
+Export your Scaleway project ID as `SCW_PROJECT_ID` and an API secret key as `SCW_SECRET_KEY`:
 
 ```json
 {
