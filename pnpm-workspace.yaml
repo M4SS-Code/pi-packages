@@ -15,9 +15,9 @@ allowBuilds:
 # test against; `peer` holds the ranges published as peerDependencies. `pnpm
 # publish` replaces `catalog:` specifiers with these ranges.
 catalog:
-  "@earendil-works/pi-ai": "*"
-  "@earendil-works/pi-coding-agent": "*"
-  "@earendil-works/pi-tui": "*"
+  "@earendil-works/pi-ai": ^1.7.0
+  "@earendil-works/pi-coding-agent": ^1.7.0
+  "@earendil-works/pi-tui": ^1.7.0
   typebox: ^1.1.0
   typescript: ^6.0.3
 catalogs:
