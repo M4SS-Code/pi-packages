@@ -21,7 +21,7 @@ catalog:
   # Pi resolves extensions' typebox imports to the copy it bundles, so test
   # against that exact version rather than the newest release.
   typebox: 1.3.27
-  typescript: ^6.0.3
+  typescript: ^7.0.2
 catalogs:
   # The oldest Pi we support: the version in NixOS 26.11, and the typebox it
   # bundles. Pi never installs or enforces peers, so these only inform; no
