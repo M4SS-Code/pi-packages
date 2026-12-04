@@ -6,8 +6,8 @@ description: >
   Use when asked to update, upgrade or bump dependencies, handle RustSec or npm
   security advisories, bump the MSRV, audit or refresh GitHub Actions and
   Forgejo Actions workflows, or upgrade the Alpine, Debian, Rust, Node.js,
-  database and other container images in Containerfiles, Dockerfiles and
-  Compose files.
+  database and other container images in Containerfiles, Dockerfiles and Compose
+  files.
 ---
 
 # Repository maintenance
@@ -27,12 +27,12 @@ report what still needs a decision.
 | Container images in Containerfiles and Compose files  | `references/containers.md` |
 
 Paths are relative to this skill's directory. Inspect `Cargo.lock`,
-`pnpm-lock.yaml`, `.github/workflows/`, `.forgejo/workflows/`,
-`.gitlab-ci.yml`, the Containerfiles (including `Dockerfile`s) and the Compose
-files to see which procedures apply. When you bump the Rust toolchain in CI,
-also bump the Rust images in the Containerfiles. For a Rust workspace with a
-SvelteKit frontend, run both dependency procedures in sequence (run pnpm from
-the directory containing `pnpm-lock.yaml`). Review every major upgrade with
+`pnpm-lock.yaml`, `.github/workflows/`, `.forgejo/workflows/`, `.gitlab-ci.yml`,
+the Containerfiles (including `Dockerfile`s) and the Compose files to see which
+procedures apply. When you bump the Rust toolchain in CI, also bump the Rust
+images in the Containerfiles. For a Rust workspace with a SvelteKit frontend,
+run both dependency procedures in sequence (run pnpm from the directory
+containing `pnpm-lock.yaml`). Review every major upgrade with
 `references/changelogs.md`.
 
 Run the CI audit when asked, or propose it when the workflows haven't changed in
@@ -82,18 +82,18 @@ Two rules apply to our repositories:
   run, remove any worktrees (`git worktree remove`) and then `<scratch>`.
 - Treat code in releases under review as untrusted: read it, and never build,
   test, install or execute anything from it before review.
-- Never run `git log -S`, `-G` or `-p` over a whole history, in the
-  repository or in an upstream clone: on a large history it can run for many
-  minutes, and in a clone made with `--filter` it also downloads the missing
-  blobs one request at a time. In an upstream clone, limit it to a range
+- Never run `git log -S`, `-G` or `-p` over a whole history, in the repository
+  or in an upstream clone: on a large history it can run for many minutes, and
+  in a clone made with `--filter` it also downloads the missing blobs one
+  request at a time. In an upstream clone, limit it to a range
   (`<old-sha>..<new-sha>`) and a path, or search the published package files
   instead. In the repository being maintained, a path is enough
   (`git log -S'<text>' -- Cargo.toml`).
-- Use `curl` against `https://api.github.com/...` or
-  `raw.githubusercontent.com` for read-only GitHub queries instead of `gh`.
-  Pass `-H "Authorization: Bearer ${GITHUB_TOKEN:-$GH_TOKEN}"` only when
-  either token is set; with neither set, leave the header out entirely,
-  because an empty `Bearer` makes GitHub answer 401 even for public data.
+- Use `curl` against `https://api.github.com/...` or `raw.githubusercontent.com`
+  for read-only GitHub queries instead of `gh`. Pass
+  `-H "Authorization: Bearer ${GITHUB_TOKEN:-$GH_TOKEN}"` only when either token
+  is set; with neither set, leave the header out entirely, because an empty
+  `Bearer` makes GitHub answer 401 even for public data.
 - Run the exact check commands from the repository's CI with `--locked` or
   `--frozen-lockfile`. For each commit, run the checks covering what changed
   (build, clippy and tests across CI's feature combinations, the MSRV job,
@@ -103,8 +103,8 @@ Two rules apply to our repositories:
 - Do not run `cargo hack --feature-powerset` locally; list it in the report
   instead. Never interrupt `cargo hack ... --no-dev-deps` or run it in the
   background: it deletes `[dev-dependencies]` from the manifests while it runs
-  and restores them only when it exits normally. If one was interrupted,
-  restore the manifests with `git checkout -- '*Cargo.toml'`.
+  and restores them only when it exits normally. If one was interrupted, restore
+  the manifests with `git checkout -- '*Cargo.toml'`.
 - When a check fails and the reference file specifies a recovery step (such as
   holding back a regressed compatible release or fixing new MSRV lints), follow
   it; otherwise keep the failure visible and stop to ask.
@@ -137,9 +137,9 @@ the bigger risk. A release counts as a security fix when either:
 
 - an advisory (RUSTSEC, GHSA, CVE) affecting a locked version names it as the
   fix; or
-- its changelog, release notes or release commit says it fixes a security
-  issue, even when no advisory exists yet. Advisories are often published days
-  after the release.
+- its changelog, release notes or release commit says it fixes a security issue,
+  even when no advisory exists yet. Advisories are often published days after
+  the release.
 
 For every release held back by the gate, read its changelog or release notes
 (`references/changelogs.md`) to find these. Take a security fix right away,
@@ -182,9 +182,9 @@ questions at the top of the report.
 ## Commit subjects
 
 The repository's own commit history takes precedence (per the `commit` skill).
-Otherwise use these subjects. Anything in `<>`, and `NN`, `N`, `P`, `X.Y`
-and `YYYY`, is a placeholder to fill in. Rows with concrete names (an action,
-an image, a version, `RustCrypto`) are examples: keep the shape and put in the
+Otherwise use these subjects. Anything in `<>`, and `NN`, `N`, `P`, `X.Y` and
+`YYYY`, is a placeholder to fill in. Rows with concrete names (an action, an
+image, a version, `RustCrypto`) are examples: keep the shape and put in the
 names and versions of the actual change.
 
 | Change                                    | Subject                                                         |
@@ -215,8 +215,8 @@ names and versions of the actual change.
 
 - For `Actions/ci-images`, name only the toolchains that changed, in the order
   Rust, Node.js, Go, pnpm.
-- `<major>` is the compatibility-defining prefix: `v0.23` for `0.23.x`, `v2`
-  for `2.x`.
+- `<major>` is the compatibility-defining prefix: `v0.23` for `0.23.x`, `v2` for
+  `2.x`.
 - Mark a major upgrade with `!` (`build(deps)!: ...`) and explain what breaks in
   the body when the project publishes a library to crates.io or npm and the
   upgraded dependency is part of its public API (re-exported, or used in public

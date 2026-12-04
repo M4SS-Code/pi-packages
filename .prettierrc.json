@@ -1,0 +1,8 @@
+{
+  "overrides": [
+    {
+      "files": "packages/pi-skills/skills/**/*.md",
+      "options": { "proseWrap": "always" }
+    }
+  ]
+}

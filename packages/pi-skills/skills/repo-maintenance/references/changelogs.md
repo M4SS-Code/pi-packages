@@ -35,10 +35,10 @@ ls $R/cache/index.crates.io-*/<crate>-<version>.crate
 ls -d $R/src/index.crates.io-*/<crate>-<version>
 ```
 
-Fetch any missing version via Cargo (`cargo fetch` for versions in
-`Cargo.lock`, `cargo info <crate>@<version>` for others). Verify that each
-cached `.crate`'s `sha256sum` matches the `checksum` recorded in `Cargo.lock`
-(or `git show <commit>:Cargo.lock`). Then diff the extracted directories:
+Fetch any missing version via Cargo (`cargo fetch` for versions in `Cargo.lock`,
+`cargo info <crate>@<version>` for others). Verify that each cached `.crate`'s
+`sha256sum` matches the `checksum` recorded in `Cargo.lock` (or
+`git show <commit>:Cargo.lock`). Then diff the extracted directories:
 
 ```sh
 R="${CARGO_HOME:-$HOME/.cargo}/registry"
@@ -62,9 +62,8 @@ npm diff --diff=<name>@<old> --diff=<name>@<new> -- package.json <paths...>
 ```
 
 When a package ships compiled output, inspect `*.d.ts` for API changes and the
-compiled JS for behavior, falling back to the upstream source repository
-("Read the changelog and migration guide", source 2) when compiled code is
-unreadable.
+compiled JS for behavior, falling back to the upstream source repository ("Read
+the changelog and migration guide", source 2) when compiled code is unreadable.
 
 ### What to check in the diff
 
@@ -82,8 +81,8 @@ unreadable.
   proc-macros accessing network, environment variables or files outside the
   build): if found, stop immediately and report to the user.
 
-For large diffs, start with `--stat` and the files touching our usage, then
-skim the rest for supply-chain changes.
+For large diffs, start with `--stat` and the files touching our usage, then skim
+the rest for supply-chain changes.
 
 ## 3. Read the changelog and migration guide
 
@@ -109,12 +108,13 @@ EOF
      `npm diff --diff=<name>@<old> --diff=<name>@<new> --diff-name-only | grep -i -E -f <scratch>/changelog-filter.txt`,
      then read a match with
      `npm diff --diff=<name>@<old> --diff=<name>@<new> -- <path>`. A changelog
-     that did not change between the two versions does not show up: if
-     nothing matches, try the next source.
+     that did not change between the two versions does not show up: if nothing
+     matches, try the next source.
 2. **Upstream git repository at the published commit**: Get the repository URL
-   (`cargo info <crate>@<version>` or `npm view <name>@<version> repository.url`)
-   and commit SHA (`git.sha1` in `.cargo_vcs_info.json`, or
-   `npm view <name>@<version> gitHead` / provenance attestation):
+   (`cargo info <crate>@<version>` or
+   `npm view <name>@<version> repository.url`) and commit SHA (`git.sha1` in
+   `.cargo_vcs_info.json`, or `npm view <name>@<version> gitHead` / provenance
+   attestation):
 
    ```sh
    git clone -q --filter=blob:limit=1m --no-checkout <repository> <scratch>/<name>-repo

@@ -3,9 +3,9 @@
 This file covers general CI rules and GitHub Actions. Forgejo Actions and
 `code.m4ss.net` are in `references/forgejo.md`.
 
-Fix clear issues directly (one commit per concern) and propose changes that
-are a matter of preference. Write commit bodies that state what was wrong or
-what a hardening pass changed:
+Fix clear issues directly (one commit per concern) and propose changes that are
+a matter of preference. Write commit bodies that state what was wrong or what a
+hardening pass changed:
 
 ```text
 chore(ci): harden CI workflow
@@ -53,16 +53,16 @@ it wasn't known whether they passed.
 
 ### Pinning
 
-- **Actions**: Pin every `uses:` to a full 40-character commit SHA followed by
-  a comment with the most specific release tag (`# v7.0.1`, not `# v7`), or the
+- **Actions**: Pin every `uses:` to a full 40-character commit SHA followed by a
+  comment with the most specific release tag (`# v7.0.1`, not `# v7`), or the
   branch name if the action makes no releases
   (`dtolnay/rust-toolchain@<sha> # master`).
 - **Verify existing action pins**: Resolve each tag (see "Refreshing pinned
   actions", step 2) and confirm the pinned SHA is the dereferenced commit and is
-  the same in `.github/` and `.forgejo/` twins, except where the
-  "`.github/` and `.forgejo/` twins" rule in `references/forgejo.md` lets them
-  differ. For branch pins on GitHub, verify the commit belongs to the upstream
-  branch rather than a fork:
+  the same in `.github/` and `.forgejo/` twins, except where the "`.github/` and
+  `.forgejo/` twins" rule in `references/forgejo.md` lets them differ. For
+  branch pins on GitHub, verify the commit belongs to the upstream branch rather
+  than a fork:
   `curl -sS https://api.github.com/repos/<owner>/<repo>/compare/<sha>...<branch> | jq -r .status`
   must return `ahead` or `identical`. On `code.m4ss.net`, mirrors only hold
   upstream commits, so checking HTTP 200 is sufficient:
@@ -70,9 +70,9 @@ it wasn't known whether they passed.
 - **Installed tools**: Pin tool versions (`tool: cargo-hack@0.6.39`). Use
   `curl -fsSL` for downloads (without `-f`, HTTP error pages are saved as 0-exit
   files) and verify checksums when published.
-- **Downloaded tools**: Cache every binary or archive a workflow downloads
-  with `curl`, so CI does not fetch it from an external service on every run
-  and keeps working during that service's downtime while the cache is warm:
+- **Downloaded tools**: Cache every binary or archive a workflow downloads with
+  `curl`, so CI does not fetch it from an external service on every run and
+  keeps working during that service's downtime while the cache is warm:
   1. Put the version and its SHA256 together in `env:`, with a comment saying
      where the checksum comes from.
   2. Restore the file with the cache action (`actions/cache` on GitHub,
@@ -80,8 +80,8 @@ it wasn't known whether they passed.
   3. Run `curl -fsSL` only when the file is missing, then always check it with
      `sha256sum -c`, whether it came from the cache or the network.
 
-  When bumping the version, update the SHA256 in the same commit. Example
-  (in a `.forgejo/workflows/` file of our repositories, write `uses:` as
+  When bumping the version, update the SHA256 in the same commit. Example (in a
+  `.forgejo/workflows/` file of our repositories, write `uses:` as
   `https://code.m4ss.net/Actions/cache@<sha>` instead):
 
   ```yaml
@@ -106,15 +106,15 @@ it wasn't known whether they passed.
 
 - **Containers**: Pin `container:`, `services:` and `docker run` images by
   digest (`image:tag@sha256:...` or `image@sha256:... # tag`). Choose and
-  upgrade their tags with `references/containers.md`; only workflow images
-  get a digest added where there is none.
+  upgrade their tags with `references/containers.md`; only workflow images get a
+  digest added where there is none.
 - **Rust toolchains**: Pin the Rust version (see "Toolchains").
 
 ### Runners
 
 - Pin explicit OS versions (`ubuntu-26.04`, `macos-26`, `windows-2025` at the
-  time of writing; check the `actions/runner-images` README for current
-  labels). Never use moving `-latest` labels (`ubuntu-latest`, `macos-latest`,
+  time of writing; check the `actions/runner-images` README for current labels).
+  Never use moving `-latest` labels (`ubuntu-latest`, `macos-latest`,
   `windows-latest`).
 - **Ask before upgrading Ubuntu on jobs that build release binaries:** Linux
   binaries require at least the build host's glibc at runtime. At the time of
@@ -128,8 +128,8 @@ it wasn't known whether they passed.
   `pnpm install`.
 - Run `clippy` with `--all-targets` and relevant feature combinations on the
   pinned Rust toolchain (see "Toolchains"). Library crates published to
-  crates.io (crates with a library target, even if they also ship a binary)
-  also need an MSRV job with the `rust-version` toolchain; binary-only and
+  crates.io (crates with a library target, even if they also ship a binary) also
+  need an MSRV job with the `rust-version` toolchain; binary-only and
   unpublished crates do not, even when a binary is published for
   `cargo install`.
 - Run `cargo-deny` when `deny.toml` exists, and verify `[graph] targets` in
@@ -145,14 +145,13 @@ it wasn't known whether they passed.
 - Keep Node.js matrix versions aligned with maintained releases from
   `nodejs/Release` (drop EOL majors, add new LTS).
 - Give every job or matrix entry that caches build outputs (such as Cargo's
-  `target/`) its own `actions/cache` `key`, built from the job or build
-  profile, toolchain, runner OS/arch or target triple, and matrix dimensions
-  plus `hashFiles('Cargo.lock')`. With a shared key, one job either cannot
-  save its cache or overwrites it with another build's output. Common
-  collisions: `test` and a release `build` on different Ubuntu versions, a
-  `live` job and `test`, and an `msrv` job whose key uses
-  `${{ env.RUST_VERSION }}`. Package-store caches (`setup-node` with
-  `cache: pnpm`) may share a key.
+  `target/`) its own `actions/cache` `key`, built from the job or build profile,
+  toolchain, runner OS/arch or target triple, and matrix dimensions plus
+  `hashFiles('Cargo.lock')`. With a shared key, one job either cannot save its
+  cache or overwrites it with another build's output. Common collisions: `test`
+  and a release `build` on different Ubuntu versions, a `live` job and `test`,
+  and an `msrv` job whose key uses `${{ env.RUST_VERSION }}`. Package-store
+  caches (`setup-node` with `cache: pnpm`) may share a key.
 
 ### Publishing
 
@@ -172,10 +171,10 @@ it wasn't known whether they passed.
   npm view <name> repository.url
   ```
 
-  Verify the registry entry's `repository` URL points to this repository (not
-  an unrelated package with the same name). If a crate or package is neither
-  marked private nor published from this repository, ask before adding the
-  marker (in case a first release is planned), then commit as `build: ...`.
+  Verify the registry entry's `repository` URL points to this repository (not an
+  unrelated package with the same name). If a crate or package is neither marked
+  private nor published from this repository, ask before adding the marker (in
+  case a first release is planned), then commit as `build: ...`.
 
 - In published Rust crates, exclude CI configs from the crate tarball
   (`exclude = [".github/", ".forgejo/", "deny.toml"]`; verify with
@@ -191,8 +190,8 @@ it wasn't known whether they passed.
 - **Static analysis tools**:
   - Run `zizmor --pedantic .github/workflows` (set `GH_TOKEN` to enable online
     checks like `impostor-commit` and `known-vulnerable-actions`). Run it
-    without installing via `uvx zizmor` or `pipx run zizmor`, or install it
-    with `cargo install --locked zizmor`.
+    without installing via `uvx zizmor` or `pipx run zizmor`, or install it with
+    `cargo install --locked zizmor`.
   - Run `actionlint` on `.github/workflows/`.
   - In pnpm workspaces, `pnpm outdated --include-github-actions` and
     `pnpm update --include-github-actions` list and update `.github/workflows/`
@@ -243,9 +242,9 @@ Verify every job that runs `cargo clippy` (dedicated `clippy` jobs, combined
 - It sets `toolchain: ${{ env.RUST_VERSION }}` on `dtolnay/rust-toolchain`
   (pinned to a `# master` commit), never `@stable`, `toolchain: stable`,
   `rustup update ... stable`, or an omitted `toolchain:` input.
-- It sets `components: clippy` on `rust-toolchain` (required when
-  `RUST_VERSION` differs from the runner image's preinstalled toolchain and
-  installs with `--profile minimal`).
+- It sets `components: clippy` on `rust-toolchain` (required when `RUST_VERSION`
+  differs from the runner image's preinstalled toolchain and installs with
+  `--profile minimal`).
 - Moving channel names (`stable`, `beta`, `nightly`) appear only in `test`
   matrices that run `cargo test` without `cargo clippy`.
 
@@ -257,11 +256,11 @@ for c in stable beta nightly; do
 done
 ```
 
-- **Stable** (`1.NN.P`): Bump to the latest stable release, however recent:
-  Rust releases have no release-age gate.
-- **Beta** (a workflow may pin it as `beta-YYYY-MM-DD` or `1.NN.0-beta.N`;
-  the channel file above prints the `1.NN.0-beta.N` form): Bump if it
-  predates the latest stable cycle.
+- **Stable** (`1.NN.P`): Bump to the latest stable release, however recent: Rust
+  releases have no release-age gate.
+- **Beta** (a workflow may pin it as `beta-YYYY-MM-DD` or `1.NN.0-beta.N`; the
+  channel file above prints the `1.NN.0-beta.N` form): Bump if it predates the
+  latest stable cycle.
 - **Nightly** (`nightly-YYYY-MM-DD`): Bump when it predates the latest stable
   release (~6 weeks) or when needed sooner. Verify the target date includes all
   required components (`clippy`, `rustfmt`, `miri`, etc.) with:
@@ -274,26 +273,26 @@ To bump a pinned toolchain:
 2. Run CI's commands with `cargo +<new>`. If new clippy warnings appear, fix
    them first in a separate `style(clippy): ...` commit. If a dependency no
    longer compiles on the new toolchain, keep the old one, then find the first
-   release of that crate that compiles: add only the crate at its newest
-   version to an empty project in `<scratch>` (`cargo new --lib`) and run
+   release of that crate that compiles: add only the crate at its newest version
+   to an empty project in `<scratch>` (`cargo new --lib`) and run
    `cargo +<new> check` there. Report the result as "Rust 1.NN needs <crate>
    vX", or as "no release of <crate> compiles on 1.NN yet" only if the newest
    one fails too. Do not rely on issue threads or changelogs alone for this.
-3. Update the version string everywhere it appears: `RUST_VERSION`,
-   `toolchain:` inputs, job `name` strings (e.g., `clippy / 1.NN.P`) and
-   cache keys, in both `.github/workflows/` and `.forgejo/workflows/`, and
-   `channel` in `rust-toolchain.toml` if it pins the same version. Then check
-   that no occurrence is left; this must print nothing:
+3. Update the version string everywhere it appears: `RUST_VERSION`, `toolchain:`
+   inputs, job `name` strings (e.g., `clippy / 1.NN.P`) and cache keys, in both
+   `.github/workflows/` and `.forgejo/workflows/`, and `channel` in
+   `rust-toolchain.toml` if it pins the same version. Then check that no
+   occurrence is left; this must print nothing:
    `git grep -n -F '<old 1.NN.P>' -- .github .forgejo ':(glob)**/rust-toolchain*'`.
-4. Containerfiles used only by CI are the ones a workflow builds only to run
-   CI jobs in, not ones it publishes or deploys. Find the Containerfiles the
+4. Containerfiles used only by CI are the ones a workflow builds only to run CI
+   jobs in, not ones it publishes or deploys. Find the Containerfiles the
    workflows build with
    `git grep -n -E '(podman|docker) build|file:|context:' -- .github .forgejo`.
-   They carry only `1.NN` (in the `FROM` tag or an `ARG` default), so skip
-   this item when the minor version is unchanged. Otherwise update them in
-   this same commit, then check that none is left; this must print nothing:
-   `git grep -n -w -F '<old 1.NN>' -- <each CI-only Containerfile>`.
-   Bump the Rust image in the other Containerfiles in a separate commit
+   They carry only `1.NN` (in the `FROM` tag or an `ARG` default), so skip this
+   item when the minor version is unchanged. Otherwise update them in this same
+   commit, then check that none is left; this must print nothing:
+   `git grep -n -w -F '<old 1.NN>' -- <each CI-only Containerfile>`. Bump the
+   Rust image in the other Containerfiles in a separate commit
    (`references/containers.md`).
 5. Commit as `chore(ci): upgrade Rust to v1.NN.P` (or `... Rust beta to ...` /
    `... Rust nightly to YYYY-MM-DD`).
@@ -319,8 +318,8 @@ Before changing `deny.toml` or CI in our repositories, compare with siblings:
    - `deny.toml`: Match section order and settings; only `[graph] targets`,
      `[licenses] allow` and `[advisories] ignore` should differ based on the
      project.
-   - Workflows: Match triggers, concurrency, permissions, job/step names,
-     pinned action SHAs and toolchain pins; keep only project-specific features,
+   - Workflows: Match triggers, concurrency, permissions, job/step names, pinned
+     action SHAs and toolchain pins; keep only project-specific features,
      services, or intentional differences (such as `ubuntu-24.04` release binary
      builds).
 4. **Align unintended drift**, one concern per commit.
