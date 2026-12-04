@@ -2,11 +2,11 @@
 name: commit
 license: MIT
 description: >
-  Create safe, well-scoped Git commits from working-tree and staged changes.
-  Use when the user asks to commit, amend, fold a fix into an earlier commit,
-  review what should be committed, or draft a commit message. Inspects every
-  candidate change, preserves unrelated work, follows the repository's explicit
-  and implicit conventions, groups each change type into its own commit, runs
+  Create safe, well-scoped Git commits from working-tree and staged changes. Use
+  when the user asks to commit, amend, fold a fix into an earlier commit, review
+  what should be committed, or draft a commit message. Inspects every candidate
+  change, preserves unrelated work, follows the repository's explicit and
+  implicit conventions, groups each change type into its own commit, runs
   focused checks, and writes English Conventional Commit messages.
 ---
 
@@ -42,12 +42,11 @@ be intentional, verification fails, or history rewriting is not clearly safe.
    style sustained across its commit history — before falling back to this
    skill's defaults for commit granularity, grouping, message format, and
    verification.
-4. Keep one commit per type of change: do not mix distinct types (`feat`,
-   `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `style`, `chore`)
-   in a single commit. Keep directly related tests, closely related
-   documentation, generated output, and lockfiles in the commit that makes the
-   change; give standalone test, documentation, or build/chore work its own
-   commit.
+4. Keep one commit per type of change: do not mix distinct types (`feat`, `fix`,
+   `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `style`, `chore`) in a
+   single commit. Keep directly related tests, closely related documentation,
+   generated output, and lockfiles in the commit that makes the change; give
+   standalone test, documentation, or build/chore work its own commit.
 5. Never commit credentials, secrets, dumps, logs, temporary files, or agent
    scratch artifacts.
 6. Never add AI attribution, model names, generated-by text, or an AI
@@ -56,8 +55,8 @@ be intentional, verification fails, or history rewriting is not clearly safe.
    public history, or force-push unless the user explicitly requests the exact
    action and understands its consequence.
 8. Do not discard, restore, delete, or silently unstage user changes.
-9. Never push to a remote unless the user explicitly authorizes that push in
-   the current request. Committing, amending, or verifying does not authorize
+9. Never push to a remote unless the user explicitly authorizes that push in the
+   current request. Committing, amending, or verifying does not authorize
    pushing, and a request to commit is not a request to push.
 
 ## Establish policy, state, and intent
@@ -161,8 +160,8 @@ after.
 Split independent behaviors, unrelated refactors, or changes that should be
 reviewed, reverted, or bisected separately. Each commit should leave the
 repository coherent and pass relevant checks when practical. If safe separation
-requires guessing about ownership or manipulating uncertain partial staging,
-ask the user.
+requires guessing about ownership or manipulating uncertain partial staging, ask
+the user.
 
 In review-only mode, stop after reporting the proposed groups, exclusions,
 risks, and suggested messages.
@@ -233,14 +232,14 @@ English Conventional Commit default, format the message as:
 
 Use the narrowest useful stable scope, or omit it when none is honest. Common
 types are `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`,
-`chore`, `style`, and `revert`. Choose the type from purpose, not file extension;
-avoid `chore` when a more precise type applies.
+`chore`, `style`, and `revert`. Choose the type from purpose, not file
+extension; avoid `chore` when a more precise type applies.
 
 The subject must:
 
 - use imperative mood;
-- mark any breaking change with `!` immediately before the colon
-  (for example `feat(api)!: ...` or `refactor!: ...`);
+- mark any breaking change with `!` immediately before the colon (for example
+  `feat(api)!: ...` or `refactor!: ...`);
 - begin with a lowercase word after the colon (unless it is a proper noun,
   acronym, or identifier);
 - omit the final period;
@@ -254,10 +253,10 @@ in the subject and explain what broke and how to migrate in the body or a
 ### Write the body
 
 Write a body unless the subject says everything a reader could ask (a plain
-version bump, a rename, a typo fix) or repository policy or the user forbids
-it, even when the history has few bodies. Write for someone reading
-`git blame` a year from now, who has the diff but not this session. Cover what
-applies, in roughly this order:
+version bump, a rename, a typo fix) or repository policy or the user forbids it,
+even when the history has few bodies. Write for someone reading `git blame` a
+year from now, who has the diff but not this session. Cover what applies, in
+roughly this order:
 
 1. **Situation:** what was wrong or missing, under which setup, version or
    input. Quote the exact error, indented by two spaces.
@@ -267,17 +266,17 @@ applies, in roughly this order:
 4. **Reasoning:** why this approach; alternatives tried or discussed and why
    they were dropped.
 5. **Boundaries:** what stays the same or takes a different path.
-6. **Evidence:** what was built or tested and passed, documented behavior
-   relied on. Checks that were skipped or could not run belong in your reply
-   to the user, not in the commit.
+6. **Evidence:** what was built or tested and passed, documented behavior relied
+   on. Checks that were skipped or could not run belong in your reply to the
+   user, not in the commit.
 
 Most of this comes from the session: the errors hit, causes found, approaches
-dropped, checks run. Carry it over instead of leaving it behind, and be
-concrete (version, flag, errno, hash). Write only what the diff, command
-output, source read or the user established; leave out anything you did not
-check and side remarks unrelated to this change. Prose wrapped at 72 columns;
-no headings, no file-by-file narration, no restating the subject or the diff.
-Let length follow content.
+dropped, checks run. Carry it over instead of leaving it behind, and be concrete
+(version, flag, errno, hash). Write only what the diff, command output, source
+read or the user established; leave out anything you did not check and side
+remarks unrelated to this change. Prose wrapped at 72 columns; no headings, no
+file-by-file narration, no restating the subject or the diff. Let length follow
+content.
 
 ```text
 linux-rpi: vendor the tools __u128 backport
@@ -318,8 +317,7 @@ Read the recorded message and patch. Hooks may alter files or messages. Repeat
 the stage, review, verification, commit, and post-commit inspection cycle for
 each additional group. If a later group or check reveals that a change belongs
 to an earlier commit made in this session, fold it in as described in "Fold
-corrections into earlier commits" instead of leaving a separate cleanup
-commit.
+corrections into earlier commits" instead of leaving a separate cleanup commit.
 
 Report each commit with its short hash, exact subject, and one sentence
 summarizing its contents. Mention remaining changes only when they need the
@@ -342,10 +340,10 @@ git log --oneline '@{upstream}..HEAD' 2>/dev/null
 Do not infer safety from a missing upstream. Avoid amending `main`, `master`, a
 protected branch, or any branch that may be shared. Ask when uncertain.
 
-Before `git commit --amend`, review the complete result: existing `HEAD` plus the
-staged patch. Preserve the message with `--no-edit` only when it still describes
-the whole amended commit; otherwise rewrite it. Do not rebase, reset, or
-force-push as an incidental part of amending; the only other history rewrite
+Before `git commit --amend`, review the complete result: existing `HEAD` plus
+the staged patch. Preserve the message with `--no-edit` only when it still
+describes the whole amended commit; otherwise rewrite it. Do not rebase, reset,
+or force-push as an incidental part of amending; the only other history rewrite
 this skill performs is the scoped `--autosquash` rebase described in "Fold
 corrections into earlier commits".
 
@@ -362,8 +360,8 @@ target sits:
 
 - **The target is still `HEAD`:** stage the correction and `git commit --amend`
   it.
-- **The target is earlier than `HEAD`:** stage the correction and create a
-  fixup commit:
+- **The target is earlier than `HEAD`:** stage the correction and create a fixup
+  commit:
 
   ```bash
   git commit --fixup=<target-hash>
@@ -384,16 +382,15 @@ target sits:
   state when the fold is not worth the trouble.
 
 `git rebase` requires a clean tracked working tree and index. If other planned
-commit groups remain in this session, leave the `fixup!` commit in place and
-run one autosquash rebase after the remaining groups are committed. If
-unrelated tracked changes are dirty in the working tree or index, do not stash
-or alter them silently; leave the `fixup!` commit in place and ask the user how
-to proceed. Never push or share a history that still contains `fixup!` or
-`squash!` commits, and never force-push a rebased branch without explicit
-authorization.
+commit groups remain in this session, leave the `fixup!` commit in place and run
+one autosquash rebase after the remaining groups are committed. If unrelated
+tracked changes are dirty in the working tree or index, do not stash or alter
+them silently; leave the `fixup!` commit in place and ask the user how to
+proceed. Never push or share a history that still contains `fixup!` or `squash!`
+commits, and never force-push a rebased branch without explicit authorization.
 
-After a rebase, re-verify with `git status --short`, `git show` on the
-rewritten commits, and the checks that apply to the folded change.
+After a rebase, re-verify with `git status --short`, `git show` on the rewritten
+commits, and the checks that apply to the folded change.
 
 ## Adversarial staging example
 
@@ -420,9 +417,9 @@ Stop and ask rather than guessing when:
 - relevant checks or hooks fail;
 - repository guidance conflicts or grouping is materially ambiguous;
 - amending may rewrite shared history;
-- a correction would have to be folded into a commit that is shared or cannot
-  be identified as this session's work, or rebasing is blocked by unrelated
-  dirty tracked files;
+- a correction would have to be folded into a commit that is shared or cannot be
+  identified as this session's work, or rebasing is blocked by unrelated dirty
+  tracked files;
 - a request implies publishing or updating a remote without explicitly
   authorizing `git push`; or
 - the requested action would require discarding work, force-adding ignored

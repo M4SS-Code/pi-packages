@@ -28,15 +28,15 @@ Inspect the repository configuration:
   set).
 - **Advisory tool**: Use `cargo-deny` if `deny.toml` exists, otherwise
   `cargo-audit`. Install if missing (`cargo install --locked cargo-deny` or
-  `cargo-audit`). Put advisory ignores only in `deny.toml`; never create or
-  edit `.cargo/audit.toml`.
+  `cargo-audit`). Put advisory ignores only in `deny.toml`; never create or edit
+  `.cargo/audit.toml`.
 - **Target graph (`deny.toml` `[graph]`)**:
   - First verify `deny.toml` `[graph] targets` matches what CI builds
     (`references/ci-audit.md`, "What the jobs run"). If it mismatches, fix
     `deny.toml` in its own commit before recording the baseline
     (`build(deps): check the targets CI builds in cargo-deny`).
-  - Translate `[graph]` into `<graph>` flags for `cargo tree` so it inspects
-    the exact graph `cargo-deny` checks:
+  - Translate `[graph]` into `<graph>` flags for `cargo tree` so it inspects the
+    exact graph `cargo-deny` checks:
 
     | `deny.toml` `[graph]` setting | `<graph>` flags for `cargo tree`           |
     | ----------------------------- | ------------------------------------------ |
@@ -49,19 +49,18 @@ Inspect the repository configuration:
   (`references/ci-audit.md`, "Toolchains"), and `cargo-deny-action`'s
   `arguments` (`--all-features` in our repositories). Always pass `--workspace`
   to `cargo tree` and `cargo deny` (a root manifest with its own `[package]`
-  otherwise checks only the root package; report if CI's `cargo-deny`
-  arguments omit `--workspace` in such a repo).
-- **Published crates**: Check which workspace crates are published to
-  crates.io and whether unpublished ones set `publish = false`
-  (`references/ci-audit.md`, "Publishing"). Report any unpublished crate
-  missing `publish = false`.
+  otherwise checks only the root package; report if CI's `cargo-deny` arguments
+  omit `--workspace` in such a repo).
+- **Published crates**: Check which workspace crates are published to crates.io
+  and whether unpublished ones set `publish = false` (`references/ci-audit.md`,
+  "Publishing"). Report any unpublished crate missing `publish = false`.
 
 If `Cargo.lock` is not tracked in git (`git ls-files Cargo.lock` prints
 nothing), copy it to `<scratch>/Cargo.lock.before` before running any `cargo`
 command, or note that it does not exist yet. Step 4 restores it from there.
 
-Record the baseline advisories, licenses and duplicate versions (substitute
-the `<graph>` flags from the table above when writing `dups.sh`):
+Record the baseline advisories, licenses and duplicate versions (substitute the
+`<graph>` flags from the table above when writing `dups.sh`):
 
 ```sh
 cargo deny --workspace --all-features check advisories > <scratch>/advisories-before.txt 2>&1   # or: cargo audit
@@ -93,33 +92,31 @@ agrees, add it to `[licenses] allow` as the first commit,
 
 Do **not** stage or commit `Cargo.lock` until Step 5.
 
-**Release cooldown:** Never lock a version published less than a day ago,
-unless it is a security fix (`SKILL.md`, "Security fixes and the release-age
-gate"; Step 6), with or without an advisory. Cargo enforces this
-with `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="1 day"`. Prefix **every** `cargo`
-command that can change `Cargo.lock` with it: `update`, and after manifest
-edits `fetch`, `check`, `build`, `clippy`, `test` and `tree`. Once a prefixed
-`update` or `fetch` has run after the last manifest edit, the lock is
-resolved and later commands cannot change it, so `dups.sh` and the
-`cargo tree` calls in this file need no prefix. Never write
-`global-min-publish-age` into `.cargo/config.toml`.
+**Release cooldown:** Never lock a version published less than a day ago, unless
+it is a security fix (`SKILL.md`, "Security fixes and the release-age gate";
+Step 6), with or without an advisory. Cargo enforces this with
+`CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="1 day"`. Prefix **every** `cargo`
+command that can change `Cargo.lock` with it: `update`, and after manifest edits
+`fetch`, `check`, `build`, `clippy`, `test` and `tree`. Once a prefixed `update`
+or `fetch` has run after the last manifest edit, the lock is resolved and later
+commands cannot change it, so `dups.sh` and the `cargo tree` calls in this file
+need no prefix. Never write `global-min-publish-age` into `.cargo/config.toml`.
 
-1. Check that the cooldown is active and whether the resolver respects the
-   MSRV:
+1. Check that the cooldown is active and whether the resolver respects the MSRV:
 
    ```sh
    cargo --version
    CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="1 day" cargo update --dry-run 2>&1 | grep -E 'Locking|min-publish-age'
    ```
 
-   `cargo --version` reports the toolchain `rust-toolchain.toml` selects, if
-   the repository has one.
+   `cargo --version` reports the toolchain `rust-toolchain.toml` selects, if the
+   repository has one.
 
-   - **Cooldown:** The `Locking` line must end with `as of 24 hours ago`. If
-     it does not (with or without a warning that Cargo is ignoring
+   - **Cooldown:** The `Locking` line must end with `as of 24 hours ago`. If it
+     does not (with or without a warning that Cargo is ignoring
      `registry.global-min-publish-age`), this Cargo is older than 1.100 and
-     resolves without the cooldown. Run every command listed above
-     with `cargo +stable` instead (install it with
+     resolves without the cooldown. Run every command listed above with
+     `cargo +stable` instead (install it with
      `rustup toolchain install stable --profile minimal` if needed) and check
      again.
    - **MSRV:** If the `Locking` line says `highest Rust 1.NN compatible` (older
@@ -131,9 +128,9 @@ resolved and later commands cannot change it, so `dups.sh` and the
      `>= 1.84`.
 
    The cooldown prefix, the `+stable` toolchain and the MSRV prefix from this
-   step are called the **Step 2 environment** below. The commands in this
-   file show only the cooldown prefix. If this step added the others, add
-   them to every command that shows the cooldown prefix, for example:
+   step are called the **Step 2 environment** below. The commands in this file
+   show only the cooldown prefix. If this step added the others, add them to
+   every command that shows the cooldown prefix, for example:
    `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="1 day" cargo +stable update`.
 
 2. Update `Cargo.lock`:
@@ -142,10 +139,10 @@ resolved and later commands cannot change it, so `dups.sh` and the
    CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="1 day" cargo update
    ```
 
-   If the output has a `Downgrading` line, the committed lockfile held a
-   version the Step 2 environment rejects: usually one younger than a day,
-   but possibly one above the MSRV or a yanked one. Find out which from the
-   line's suffix (`published ... ago`, `requires Rust 1.NN`) or
+   If the output has a `Downgrading` line, the committed lockfile held a version
+   the Step 2 environment rejects: usually one younger than a day, but possibly
+   one above the MSRV or a yanked one. Find out which from the line's suffix
+   (`published ... ago`, `requires Rust 1.NN`) or
    `cargo info <crate>@<version>`, and report it.
 
    If git dependencies (`git = "..."` or `[patch]`) moved to a newer commit,
@@ -159,36 +156,35 @@ List what Step 2 could not update:
 CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="1 day" cargo update --dry-run --verbose 2>&1 | grep -E 'Unchanged|requires Rust'
 ```
 
-In Cargo semver, versions are compatible when their leftmost non-zero
-components match: `1.2 -> 1.9` and `0.3.1 -> 0.3.9` are compatible;
-`1.9 -> 2.0`, `0.3 -> 0.4` and `0.0.3 -> 0.0.4` are major upgrades.
+In Cargo semver, versions are compatible when their leftmost non-zero components
+match: `1.2 -> 1.9` and `0.3.1 -> 0.3.9` are compatible; `1.9 -> 2.0`,
+`0.3 -> 0.4` and `0.0.3 -> 0.0.4` are major upgrades.
 
 Classify each output line:
 
 - `Unchanged zstd-sys v2.1.2 (available: v2.1.3, published 40 minutes ago)`:
   Compatible release held back by the release cooldown. Read its changelog or
-  release notes. If it fixes an applicable advisory, or the changelog mentions
-  a security fix (even with no advisory yet), handle it in Step 6. Otherwise
-  leave it, and list it in the report.
+  release notes. If it fixes an applicable advisory, or the changelog mentions a
+  security fix (even with no advisory yet), handle it in Step 6. Otherwise leave
+  it, and list it in the report.
 - `Unchanged ctutils v0.4.2 (available: v0.4.8, requires Rust 1.87)`, where
-  `available` is compatible by the rule above:
-  Compatible release held back by the MSRV (reported for both direct and
-  transitive dependencies). Handle in Step 4. If `available` is a major
-  upgrade, use the next bullet instead. A line with both suffixes
-  (`available: v4.6.8, requires Rust 1.85, published 16 hours ago`) is also
-  held back by the MSRV.
-- `Unchanged criterion v0.7.0 (available: v0.8.2)`, where `available` is a
-  major upgrade by the rule above:
-  Incompatible (major) upgrade for a direct dependency. A `requires Rust`
-  suffix means it also needs an MSRV bump. Cargo only displays a major version
-  that fits the current MSRV when one exists, which can hide an even newer
-  major that requires a higher Rust version. For each direct dependency listed,
-  check the newest release and its `rust-version`:
-  `cargo search <crate> --limit 1` and `cargo info <crate>@<version>`.
-- `Unchanged foo v1.2.3 (available: v1.2.9)`, where `available` is compatible
-  by the rule above (no `requires Rust`):
-  Compatible release blocked by an `=`, `<` or `~` requirement or a `[patch]`.
-  List every requirement on the crate:
+  `available` is compatible by the rule above: Compatible release held back by
+  the MSRV (reported for both direct and transitive dependencies). Handle in
+  Step 4. If `available` is a major upgrade, use the next bullet instead. A line
+  with both suffixes
+  (`available: v4.6.8, requires Rust 1.85, published 16 hours ago`) is also held
+  back by the MSRV.
+- `Unchanged criterion v0.7.0 (available: v0.8.2)`, where `available` is a major
+  upgrade by the rule above: Incompatible (major) upgrade for a direct
+  dependency. A `requires Rust` suffix means it also needs an MSRV bump. Cargo
+  only displays a major version that fits the current MSRV when one exists,
+  which can hide an even newer major that requires a higher Rust version. For
+  each direct dependency listed, check the newest release and its
+  `rust-version`: `cargo search <crate> --limit 1` and
+  `cargo info <crate>@<version>`.
+- `Unchanged foo v1.2.3 (available: v1.2.9)`, where `available` is compatible by
+  the rule above (no `requires Rust`): Compatible release blocked by an `=`, `<`
+  or `~` requirement or a `[patch]`. List every requirement on the crate:
 
   ```sh
   cargo metadata --format-version 1 --locked \
@@ -197,24 +193,24 @@ Classify each output line:
   ```
 
   The row whose requirement excludes the available version is the pin (e.g.
-  `diesel-async 0.9.2 ~2.3.9` for `diesel`, `axum 0.8.9 =0.8.4` for
-  `matchit`). If no row explains it, check `[patch]` in the root `Cargo.toml`.
+  `diesel-async 0.9.2 ~2.3.9` for `diesel`, `axum 0.8.9 =0.8.4` for `matchit`).
+  If no row explains it, check `[patch]` in the root `Cargo.toml`.
   - In one of our `Cargo.toml` files or a `[patch]`: handle it in Step 9.
-  - In another crate's manifest: change nothing, and list the crate, the pin
-    and who sets it in the report.
+  - In another crate's manifest: change nothing, and list the crate, the pin and
+    who sets it in the report.
 
 - `Unchanged graviola v0.4.4 (requires Rust 1.89)` (no `available:`; Step 2's
-  own output showed it as `Updating` or `Adding ... (requires Rust 1.89)`):
-  No version in range supports the MSRV, so Cargo fell back to an incompatible
-  one. First check that the crate is in the graph CI builds:
+  own output showed it as `Updating` or `Adding ... (requires Rust 1.89)`): No
+  version in range supports the MSRV, so Cargo fell back to an incompatible one.
+  First check that the crate is in the graph CI builds:
   `cargo tree -q -i graviola@0.4.4 --workspace <graph> --all-features`.
-  - If it prints nothing, the crate is not in the graph CI checks (it is
-    only used on other targets, or only as a dev-dependency when
-    `exclude-dev` is set): ignore it.
+  - If it prints nothing, the crate is not in the graph CI checks (it is only
+    used on other targets, or only as a dev-dependency when `exclude-dev` is
+    set): ignore it.
   - If `<graph>` is `--target all` (no `targets` in `deny.toml`), run it once
-    more without `--target all`, which checks the host target only. If only
-    the `--target all` run prints a tree, list the crate in the report as
-    "needs Rust 1.NN on other targets only" and leave it out of Step 4.
+    more without `--target all`, which checks the host target only. If only the
+    `--target all` run prints a tree, list the crate in the report as "needs
+    Rust 1.NN on other targets only" and leave it out of Step 4.
   - Otherwise the current MSRV is already broken for features enabling this
     crate: report it and include it in Step 4.
 
@@ -277,8 +273,8 @@ others in Step 6.
   1.89 covers all three; the latest stable is 1.100.0. Bump the MSRV to 1.89?
   ```
 
-- **If the user declines (or in a non-interactive run):** Proceed to Step 5
-  and list the held-back crates in the report.
+- **If the user declines (or in a non-interactive run):** Proceed to Step 5 and
+  list the held-back crates in the report.
 
 ### If the user approves the MSRV bump
 
@@ -306,16 +302,16 @@ others in Step 6.
      flags like `rustup default 1.NN` or `toolchain: 1.NN.0`, job names like
      `msrv / 1.NN.0`, matrix entries, and cache keys);
    - `msrv` in `clippy.toml` (if present);
-   - `channel` in `rust-toolchain.toml`, if it pins the MSRV rather than a
-     newer toolchain;
+   - `channel` in `rust-toolchain.toml`, if it pins the MSRV rather than a newer
+     toolchain;
    - documentation and README badges, e.g.
      `[![Rustc Version 1.NN+](https://img.shields.io/badge/rustc-1.NN+-lightgray.svg)](https://blog.rust-lang.org/YYYY/MM/DD/Rust-1.NN.0/)`
      (get the release date from `rust-lang/rust`'s `RELEASES.md` and verify the
      URL resolves).
 4. Commit as `build!: bump MSRV to v1.NN` for a library crate published to
    crates.io, or `build: bump MSRV to v1.NN` for binary-only and unpublished
-   crates (`references/ci-audit.md`, "What the jobs run"). State
-   what required the bump and, for a library crate, end with what breaks:
+   crates (`references/ci-audit.md`, "What the jobs run"). State what required
+   the bump and, for a library crate, end with what breaks:
 
    ```text
    build!: bump MSRV to v1.89
@@ -328,8 +324,8 @@ others in Step 6.
    This breaks builds with Rust 1.85 to 1.88, which have to upgrade.
    ```
 
-5. **Fix newly enabled clippy lints:** Run CI's clippy commands with CI's
-   pinned toolchain (`cargo +1.NN.P clippy ...`). Commit any fixes as
+5. **Fix newly enabled clippy lints:** Run CI's clippy commands with CI's pinned
+   toolchain (`cargo +1.NN.P clippy ...`). Commit any fixes as
    `style(clippy): fix warnings enabled by the MSRV bump`, naming each lint and
    fix in the body.
 6. **Clean up MSRV-gated code:** Check for `FIXME` comments waiting on the new
@@ -364,17 +360,16 @@ others in Step 6.
      upstream issue tracker, and report it.
    - **Fails on stable/pinned toolchain:** A compatible release regressed.
      Identify the crate from `git diff <base> -- Cargo.lock` (bisecting with
-     `--precise` if needed), hold it back at the last working version, check
-     its upstream issue tracker, and report it.
+     `--precise` if needed), hold it back at the last working version, check its
+     upstream issue tracker, and report it.
    - Note in the report that `--precise` holds only last until the next
      `cargo update` unless pinned in `Cargo.toml`.
    - Include minor code adjustments required by the compatible update (such as
      fixing a new deprecation warning under `-D warnings`) in this commit.
    - Remove any `deny.toml` advisory `ignore` entries that `cargo-deny` reports
      as no longer matching.
-3. Commit `Cargo.lock` (and any accompanying fix or obsolete `deny.toml`
-   ignore removal) as:
-   `build(deps): upgrade semver compatible Rust dependencies`.
+3. Commit `Cargo.lock` (and any accompanying fix or obsolete `deny.toml` ignore
+   removal) as: `build(deps): upgrade semver compatible Rust dependencies`.
    Include a commit body only when there are fixed advisories (naming the
    affected crates and what uses them), replaced yanked versions, `--precise`
    holds, or removed `deny.toml` ignores:
@@ -408,17 +403,16 @@ For each vulnerability or `unsound` advisory:
      the advisory in that commit's body.
    - Fix requires a transitive dependency to upgrade: run the upstream check
      from Step 8.
-   - Fix is a compatible release held back by the release cooldown (Step 3):
-     if the advisory applies (next point), audit the release diff
+   - Fix is a compatible release held back by the release cooldown (Step 3): if
+     the advisory applies (next point), audit the release diff
      (`references/changelogs.md`), then lock exactly that version with
      `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p <crate> --precise <version>`.
-     Commit it on its own as
-     `build(deps): upgrade <crate> to v<version>`, citing the advisory.
-     After this, never run a full `cargo update` again in this run: with the
-     cooldown it prints `Downgrading <crate> ...` and removes the fix. Use
-     only `cargo update -p <other-crate>`. If a full update is unavoidable
-     (an MSRV bump approved in Step 7), re-run this `--precise` command
-     afterwards and confirm the version with
+     Commit it on its own as `build(deps): upgrade <crate> to v<version>`,
+     citing the advisory. After this, never run a full `cargo update` again in
+     this run: with the cooldown it prints `Downgrading <crate> ...` and removes
+     the fix. Use only `cargo update -p <other-crate>`. If a full update is
+     unavoidable (an MSRV bump approved in Step 7), re-run this `--precise`
+     command afterwards and confirm the version with
      `grep -A1 '^name = "<crate>"$' Cargo.lock`.
 2. **Check whether it affects this repository:** Read the advisory
    (`https://rustsec.org/advisories/<ID>`) for affected functions, features and
@@ -473,16 +467,16 @@ Check which other direct dependencies depend on the old major:
 For each upgrade (or coupled group):
 
 1. Update the version requirement in `Cargo.toml` (preserving the existing
-   specifier style, e.g. `"0.23"` or `"2"`) and run `cargo fetch` (not
-   `check` or `build`, which run build scripts) with the Step 2 environment.
+   specifier style, e.g. `"0.23"` or `"2"`) and run `cargo fetch` (not `check`
+   or `build`, which run build scripts) with the Step 2 environment.
    `cargo fetch` succeeds even when the upgrade needs a newer Rust: if its
    output has an `Adding` or `Updating` line ending in `(requires Rust 1.NN)`
-   with 1.NN above the MSRV, revert `Cargo.toml` and `Cargo.lock`. Then stop
-   and ask about the MSRV bump, with the same evidence Step 4 collects (if
-   Step 4's own MSRV question is still waiting for an answer, add this
-   upgrade to it instead). If the user approves, commit the MSRV bump (and
-   Step 4's lint fixes) on top of the current branch, then retry this
-   upgrade. If not, skip this upgrade and list it in the report.
+   with 1.NN above the MSRV, revert `Cargo.toml` and `Cargo.lock`. Then stop and
+   ask about the MSRV bump, with the same evidence Step 4 collects (if Step 4's
+   own MSRV question is still waiting for an answer, add this upgrade to it
+   instead). If the user approves, commit the MSRV bump (and Step 4's lint
+   fixes) on top of the current branch, then retry this upgrade. If not, skip
+   this upgrade and list it in the report.
 2. Audit the release diff and changelog (`references/changelogs.md`).
 3. Run `cargo check --workspace --all-targets --all-features`, with the Step 2
    environment, and adapt code to breaking changes. If our code relies on an API
@@ -494,8 +488,8 @@ For each upgrade (or coupled group):
    it breaks a published library's public API; see `SKILL.md`, "Commit
    subjects") with the commit body format from `references/changelogs.md`.
 6. If the new release provides an API that cleanly replaces a small local
-   workaround, commit that cleanup separately as `refactor: ...`; otherwise
-   note it in the report.
+   workaround, commit that cleanup separately as `refactor: ...`; otherwise note
+   it in the report.
 
 ## 8. Duplicate versions
 
@@ -529,8 +523,8 @@ back the old version, check the upstream status of each offender:
    git -C <scratch>/<offender>-repo log --oneline <published-sha>..origin/HEAD
    ```
 
-   (If the manifest uses `<crate>.workspace = true`, check the root
-   `Cargo.toml` under `[workspace.dependencies]`.)
+   (If the manifest uses `<crate>.workspace = true`, check the root `Cargo.toml`
+   under `[workspace.dependencies]`.)
 
 3. Check for open issues or PRs (including bot PRs). On GitHub:
 
@@ -548,9 +542,9 @@ duplicate skips to `deny.toml` without asking.
 Check whether existing holds and workarounds are now obsolete:
 
 - `[patch]` entries and git dependencies waiting on an upstream release;
-- `=` and `<` version pins (from Step 3): check the comment, or the commit
-  that added the pin (`git log -S'<pin>' -- '*Cargo.toml'`), to see if the
-  reason still holds;
+- `=` and `<` version pins (from Step 3): check the comment, or the commit that
+  added the pin (`git log -S'<pin>' -- '*Cargo.toml'`), to see if the reason
+  still holds;
 - `deny.toml`: `[bans] skip` and `skip-tree` entries for resolved duplicates,
   and `[advisories] ignore` entries that no longer match;
 - `--precise` lockfile holds mentioned in earlier commit messages (which

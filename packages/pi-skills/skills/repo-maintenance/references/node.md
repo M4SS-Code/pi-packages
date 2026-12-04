@@ -2,9 +2,9 @@
 
 This procedure targets pnpm 12 (pinned in `packageManager`). pnpm settings live
 in `pnpm-workspace.yaml` (even in single-package repositories); `.npmrc` only
-holds auth, registry and network settings. Unknown keys in
-`pnpm-workspace.yaml` cause commands to fail when `packageManager` pins pnpm,
-so check key names carefully.
+holds auth, registry and network settings. Unknown keys in `pnpm-workspace.yaml`
+cause commands to fail when `packageManager` pins pnpm, so check key names
+carefully.
 
 Create commits in this order (omit any step that has no changes):
 
@@ -24,8 +24,8 @@ Run every pnpm command that resolves, installs or fixes (`update`, `add`,
 pnpm --config.minimumReleaseAge=1440 --config.trustPolicy=no-downgrade <command>
 ```
 
-Below, `pnpm ... <command>` stands for exactly this: type the two flags in
-place of `...`, never the dots themselves.
+Below, `pnpm ... <command>` stands for exactly this: type the two flags in place
+of `...`, never the dots themselves.
 
 Without these flags, pnpm silently installs releases younger than a day and adds
 them to `minimumReleaseAgeExclude`: its default one-day gate is not strict.
@@ -39,11 +39,10 @@ Never write `minimumReleaseAge` or `trustPolicy` into `pnpm-workspace.yaml`.
 
 Do not install any version published less than 24 hours ago (1440 minutes)
 unless it is a security fix (`SKILL.md`, "Security fixes and the release-age
-gate"), with or without an advisory, and passes a supply-chain diff audit
-(Step 5). The gate hides young releases from resolution, so to find them
-compare `pnpm outdated -r` with and without `--config.minimumReleaseAge=0`
-(read-only) and read the changelog of every release that only shows up
-without the gate.
+gate"), with or without an advisory, and passes a supply-chain diff audit (Step
+5). The gate hides young releases from resolution, so to find them compare
+`pnpm outdated -r` with and without `--config.minimumReleaseAge=0` (read-only)
+and read the changelog of every release that only shows up without the gate.
 
 - Resolution (`update`, `update --latest`, `outdated`) picks the newest version
   at least a day old.
@@ -51,8 +50,8 @@ without the gate.
   the lockfile and fails with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION` if any
   locked version is younger than a day and not listed in
   `minimumReleaseAgeExclude`. An install without them, such as a plain
-  `pnpm install --frozen-lockfile` in CI, does not check and installs the
-  locked version, so CI is not a safety net for the gate.
+  `pnpm install --frozen-lockfile` in CI, does not check and installs the locked
+  version, so CI is not a safety net for the gate.
 - If a command fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION` outside Step 5,
   first read the changelog of the young version it wanted. If it is a security
   fix, go to Step 5. Otherwise:
@@ -81,13 +80,12 @@ without the gate.
 Inspect the repository configuration:
 
 - **pnpm version**: `packageManager` (and `devEngines.packageManager`, if set)
-  in the root `package.json`. If neither is set, do not add one: it changes
-  the pnpm version for everyone working on the repository. Run with the
-  installed pnpm and mention the missing pin in the report.
+  in the root `package.json`. If neither is set, do not add one: it changes the
+  pnpm version for everyone working on the repository. Run with the installed
+  pnpm and mention the missing pin in the report.
 - **Workspace settings (`pnpm-workspace.yaml`)**: `packages`, `catalog` /
   `catalogs`, `minimumReleaseAgeExclude`, `trustPolicyExclude`, `allowBuilds`,
-  `audit.ignore`, `overrides`, `patchedDependencies` and
-  `update.githubActions`.
+  `audit.ignore`, `overrides`, `patchedDependencies` and `update.githubActions`.
 - **CI scripts**: The commands CI runs after `pnpm install --frozen-lockfile`
   (typically `check`, `lint`, `test` and `build`; in SvelteKit repositories
   `prepare` runs `svelte-kit sync` and `check` runs `svelte-check`).
@@ -95,8 +93,8 @@ Inspect the repository configuration:
   as Paraglide's `src/lib/paraglide` (from `paraglide-js compile` or its Vite
   plugin). `svelte-check` fails until they exist, so generate them the way CI
   does before running it. `paraglide-js compile` exits 0 even when
-  `project.inlang/settings.json` is broken, so `svelte-check` is the check
-  that counts.
+  `project.inlang/settings.json` is broken, so `svelte-check` is the check that
+  counts.
 - **Code from CDNs**: URLs under `modules` in `project.inlang/settings.json`,
   and any `import` or `<script src>` from jsDelivr, unpkg or esm.sh. They skip
   the lockfile and the release-age gate (`SKILL.md`, "Stop and ask").
@@ -108,8 +106,8 @@ Inspect the repository configuration:
   unpublished ones set `"private": true` (`references/ci-audit.md`,
   "Publishing"). Report any unpublished package missing `"private": true`.
 
-Record baseline advisories (`pnpm audit` exits with 1 when advisories exist)
-and outdated packages:
+Record baseline advisories (`pnpm audit` exits with 1 when advisories exist) and
+outdated packages:
 
 ```sh
 pnpm audit > <scratch>/audit-before.txt
@@ -135,29 +133,27 @@ Then handle these cases:
   review and commit them separately per `references/ci-audit.md`, and sync
   `.forgejo/workflows/` twins.
 - **If exact pins exist** (no range prefix): Check whether a comment or the
-  commit that added the pin gives a reason (a standing hold for Step 9). If
-  not, update it to the newest release of its current major (for `1.2.3`,
-  `<major>` is `1`; for `0.3.1`, it is `0.3`; a `0.0.x` pin has no newer
-  release in its major, so leave it for Step 6), in each package that pins it.
-  `<package>` is the `name` in that package's `package.json`, also in a
-  single-package repository. This takes three commands, because `update`
-  rewrites the exact pin as a range:
-  `pnpm ... --filter <package> update '<name>@^<major>'`, then read the
-  version it locked with
+  commit that added the pin gives a reason (a standing hold for Step 9). If not,
+  update it to the newest release of its current major (for `1.2.3`, `<major>`
+  is `1`; for `0.3.1`, it is `0.3`; a `0.0.x` pin has no newer release in its
+  major, so leave it for Step 6), in each package that pins it. `<package>` is
+  the `name` in that package's `package.json`, also in a single-package
+  repository. This takes three commands, because `update` rewrites the exact pin
+  as a range: `pnpm ... --filter <package> update '<name>@^<major>'`, then read
+  the version it locked with
   `pnpm --filter <package> list <name> --depth 0 --json | jq -r '.[0] | (.dependencies // {}) + (.devDependencies // {}) | .["<name>"].version'`,
   and pin that version exactly with
-  `pnpm ... --filter <package> add <name>@<that-version> --save-exact`. A
-  newer major is handled in Step 6.
-- **Update pnpm in `packageManager`**: `pnpm update -r` can already have
-  changed the pnpm version in `packageManager` (or
-  `devEngines.packageManager`). Check `git diff -- package.json`: if the pnpm
-  major changed, put the previous pin back and handle the new major in Step 6.
-  Otherwise make sure the pin is the newest release of the same major that is
-  at least a day old (`npm view pnpm time --json`). To change the pin, edit
-  the version in `packageManager` by hand. Never run `pnpm self-update`: it
-  runs as the installed pnpm, and on pnpm 12 it also replaces the installed
-  pnpm. If the pin has a `+sha512...` hash, replace the whole value with the
-  output of:
+  `pnpm ... --filter <package> add <name>@<that-version> --save-exact`. A newer
+  major is handled in Step 6.
+- **Update pnpm in `packageManager`**: `pnpm update -r` can already have changed
+  the pnpm version in `packageManager` (or `devEngines.packageManager`). Check
+  `git diff -- package.json`: if the pnpm major changed, put the previous pin
+  back and handle the new major in Step 6. Otherwise make sure the pin is the
+  newest release of the same major that is at least a day old
+  (`npm view pnpm time --json`). To change the pin, edit the version in
+  `packageManager` by hand. Never run `pnpm self-update`: it runs as the
+  installed pnpm, and on pnpm 12 it also replaces the installed pnpm. If the pin
+  has a `+sha512...` hash, replace the whole value with the output of:
   `echo "pnpm@<version>+sha512.$(npm view pnpm@<version> dist.integrity | sed 's/^sha512-//' | base64 -d | od -An -tx1 -v | tr -d ' \n')"`.
   pnpm does not check the hash, so a wrong one goes unnoticed: always use this
   command rather than editing the hash. Then run `pnpm --version` in the
@@ -170,11 +166,11 @@ Then handle these cases:
   (`update -r '!typescript'`) and move it to its own commit.
 - **If the update breaks lint, formatting or the build** (for example a plugin
   that fails at runtime with a newer host package, such as
-  `prettier-plugin-svelte` with a newer `prettier`): first check whether a
-  newer major of the plugin or its peer group fixes it (Step 6), and search
-  the plugin's issues for the error. If nothing fixes it, hold the host package
-  back with `update -r '!<name>'`, keeping its range, and report the hold with
-  the upstream issue. Do not pin an exact older version to get past the error.
+  `prettier-plugin-svelte` with a newer `prettier`): first check whether a newer
+  major of the plugin or its peer group fixes it (Step 6), and search the
+  plugin's issues for the error. If nothing fixes it, hold the host package back
+  with `update -r '!<name>'`, keeping its range, and report the hold with the
+  upstream issue. Do not pin an exact older version to get past the error.
 - **On policy errors**:
   - `ERR_PNPM_NO_MATURE_MATCHING_VERSION`: Follow the release-age gate rules
     above.
@@ -201,12 +197,11 @@ remaining advisory:
    `overrides` to `pnpm-workspace.yaml`: ask the user before adding an override.
    If the fix is younger than a day, follow Step 5.
 2. **Check whether it affects this repository:** Read
-   `https://github.com/advisories/<GHSA>` for affected functions and inputs,
-   and run `pnpm why -r <name>` (`pnpm audit --prod` checks only runtime
+   `https://github.com/advisories/<GHSA>` for affected functions and inputs, and
+   run `pnpm why -r <name>` (`pnpm audit --prod` checks only runtime
    `dependencies`). In SvelteKit apps, only server and client bundles ship to
-   production; dev servers, bundlers and linters run only in CI and on
-   developer machines (relevant for crafted-input DoS, but not for compromised
-   packages).
+   production; dev servers, bundlers and linters run only in CI and on developer
+   machines (relevant for crafted-input DoS, but not for compromised packages).
 3. **Act:**
    - **Does not apply:** Report it with the reasoning. Do not add it to
      `audit.ignore` unless the user asks.
@@ -236,8 +231,8 @@ remaining advisory:
 
 Use this exception **only** for a security fix: a release that fixes an
 applicable advisory (from Step 3), or whose changelog mentions a security fix
-when no advisory exists yet. Take it right away, without asking. Where the
-steps below name the advisory, quote the changelog line instead:
+when no advisory exists yet. Take it right away, without asking. Where the steps
+below name the advisory, quote the changelog line instead:
 
 1. Audit the diff from the currently locked version (`references/changelogs.md`)
    to confirm it contains only the fix. Stop and report immediately if the diff
@@ -249,7 +244,8 @@ steps below name the advisory, quote the changelog line instead:
    - access to environment variables, credentials, files outside the package,
      network, `eval`, `new Function` or `child_process`;
    - a changed publisher or repository URL, or missing provenance attestations
-     when prior releases had them (`npm view <name>@<version> dist.attestations`).
+     when prior releases had them
+     (`npm view <name>@<version> dist.attestations`).
 2. Add the exact version (plus any equally young companion platform packages
    listed in the pnpm error) to `minimumReleaseAgeExclude` with a comment naming
    the advisory.
@@ -257,9 +253,9 @@ steps below name the advisory, quote the changelog line instead:
    `pnpm --config.minimumReleaseAge=1440 --config.trustPolicy=no-downgrade update -r <name>`.
    Give no version: with `<name>@<version>`, pnpm skips the package when it is
    only a transitive dependency. Confirm the excluded version is now locked
-   (`grep -E "^  '?<name>@" pnpm-lock.yaml`; scoped names are quoted). If
-   the fix needs a newer range in a parent dependency, upgrade the parent the
-   same way. Then run the checks.
+   (`grep -E "^  '?<name>@" pnpm-lock.yaml`; scoped names are quoted). If the
+   fix needs a newer range in a parent dependency, upgrade the parent the same
+   way. Then run the checks.
 4. Commit as `build(deps): upgrade <name> to v<version>`, stating the fixed
    advisory, that the release is under the 1-day gate, and that its diff was
    audited.
@@ -296,15 +292,15 @@ For each major upgrade (or group):
    `sv migrate`, run `pnpm ... dlx sv migrate <migration>` and review all
    resulting edits.
 4. Adapt code to breaking changes and run CI checks.
-5. Commit as `build(deps): upgrade <name> to v<major>` (or `build(deps)!:` if
-   it breaks a published package's public API; see `SKILL.md`, "Commit
-   subjects") with a body following `references/changelogs.md`.
+5. Commit as `build(deps): upgrade <name> to v<major>` (or `build(deps)!:` if it
+   breaks a published package's public API; see `SKILL.md`, "Commit subjects")
+   with a body following `references/changelogs.md`.
 
 ## 7. Install scripts (`ERR_PNPM_IGNORED_BUILDS`)
 
-`strictDepBuilds` is enabled by default, so pnpm blocks any package with
-install scripts not listed in `allowBuilds` in `pnpm-workspace.yaml`. When an
-update triggers `ERR_PNPM_IGNORED_BUILDS`:
+`strictDepBuilds` is enabled by default, so pnpm blocks any package with install
+scripts not listed in `allowBuilds` in `pnpm-workspace.yaml`. When an update
+triggers `ERR_PNPM_IGNORED_BUILDS`:
 
 - **If an existing package gained an install script in a minor or patch
   release:** This is a supply-chain red flag (the list in Step 5, item 1). Read
@@ -325,15 +321,15 @@ update triggers `ERR_PNPM_IGNORED_BUILDS`:
       esbuild: false
     ```
 
-  - If the script must run for the package to work, stop and ask the user
-    before setting `<package>: true`.
+  - If the script must run for the package to work, stop and ask the user before
+    setting `<package>: true`.
 - Never set `dangerouslyAllowAllBuilds`.
 
 ## 8. Trust downgrades (`ERR_PNPM_TRUST_DOWNGRADE`)
 
 `ERR_PNPM_TRUST_DOWNGRADE` fires when a release has weaker trust evidence (no
-provenance attestation or trusted publisher) than an earlier version of the
-same package (including versions already in `pnpm-lock.yaml`).
+provenance attestation or trusted publisher) than an earlier version of the same
+package (including versions already in `pnpm-lock.yaml`).
 
 Inspect the package's publishing history (URL-encode scoped packages as
 `@scope%2Fname`):
@@ -372,5 +368,5 @@ Check whether existing holds and exceptions in `pnpm-workspace.yaml` and
 
 Remove obsolete holds in a `build(deps): ...` commit explaining why each is no
 longer needed (or fold into Step 4 when resolved by the compatible upgrade), and
-verify with `pnpm ... install --frozen-lockfile`. Report all remaining holds
-and their reasons.
+verify with `pnpm ... install --frozen-lockfile`. Report all remaining holds and
+their reasons.

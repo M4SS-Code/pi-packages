@@ -17,9 +17,9 @@ and runner labels (ask if unknown).
 
 All non-GitHub-specific rules in `references/ci-audit.md` apply here as well.
 
-- **Private repository check**: When creating a repository on `code.m4ss.net`
-  or making initial commits in one meant to be private, verify an
-  unauthenticated request returns `404` (not `200`):
+- **Private repository check**: When creating a repository on `code.m4ss.net` or
+  making initial commits in one meant to be private, verify an unauthenticated
+  request returns `404` (not `200`):
   `curl -sS -o /dev/null -w '%{http_code}' https://code.m4ss.net/api/v1/repos/<owner>/<repo>`.
 - **`.github/` and `.forgejo/` twins**: When a repository has both, `.github/`
   is the primary reference and both must run the same checks. They may differ
@@ -78,7 +78,9 @@ All non-GitHub-specific rules in `references/ci-audit.md` apply here as well.
    ```yaml
    # The job containers on these runners are privileged, so never run them
    # for code from a fork.
-   if: forgejo.event_name != 'pull_request' || forgejo.event.pull_request.head.repo.full_name == forgejo.repository
+   if:
+     forgejo.event_name != 'pull_request' ||
+     forgejo.event.pull_request.head.repo.full_name == forgejo.repository
    ```
 
 5. **Runner labels**: Use `ubuntu-26.04` by default. Keep release-binary build
@@ -98,7 +100,9 @@ jobs:
   clippy:
     # The job containers on these runners are privileged, so never run them
     # for code from a fork.
-    if: forgejo.event_name != 'pull_request' || forgejo.event.pull_request.head.repo.full_name == forgejo.repository
+    if:
+      forgejo.event_name != 'pull_request' ||
+      forgejo.event.pull_request.head.repo.full_name == forgejo.repository
     name: clippy / 1.100.0
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -141,18 +145,18 @@ When updating pinned toolchains in `Actions/ci-images`:
 1. Update `*_VERSION` and `*_SHA256` together in the `Dockerfile`s (following
    the source URL comment above each checksum; for `pnpm`, run `sha256sum` on
    the release tarball and cross-check against GitHub's release asset `digest`
-   via `curl -sS https://api.github.com/repos/pnpm/pnpm/releases/tags/v<version> | jq -r '.assets[] | select(.name == "pnpm-linux-x64.tar.gz") | .digest'`).
+   via
+   `curl -sS https://api.github.com/repos/pnpm/pnpm/releases/tags/v<version> | jq -r '.assets[] | select(.name == "pnpm-linux-x64.tar.gz") | .digest'`).
    Rust only needs `RUST_VERSION`.
-2. Keep `ubuntu-24.04.Dockerfile` and `ubuntu-26.04.Dockerfile` identical
-   except for the `FROM` base image.
-3. Enforce the 1-day release-age gate on non-security releases of Node.js,
-   Go and pnpm (a release whose notes mention a security fix counts as a
-   security release, advisory or not). Rust has no release-age gate: take the
-   latest stable release, however recent. Patch/minor updates and new Rust
-   stable releases are routine; ask before bumping Node.js or Go to a new
-   major.
-4. Check whether `quay.io/podman/stable:<tag>` in the build workflow has a
-   newer digest and update the pinned digest if so:
+2. Keep `ubuntu-24.04.Dockerfile` and `ubuntu-26.04.Dockerfile` identical except
+   for the `FROM` base image.
+3. Enforce the 1-day release-age gate on non-security releases of Node.js, Go
+   and pnpm (a release whose notes mention a security fix counts as a security
+   release, advisory or not). Rust has no release-age gate: take the latest
+   stable release, however recent. Patch/minor updates and new Rust stable
+   releases are routine; ask before bumping Node.js or Go to a new major.
+4. Check whether `quay.io/podman/stable:<tag>` in the build workflow has a newer
+   digest and update the pinned digest if so:
 
    ```sh
    skopeo inspect --format '{{.Digest}}' docker://quay.io/podman/stable:<tag>
