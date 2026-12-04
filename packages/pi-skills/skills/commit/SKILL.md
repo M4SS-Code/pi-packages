@@ -7,7 +7,8 @@ description: >
   what should be committed, or draft a commit message. Inspects every candidate
   change, preserves unrelated work, follows the repository's explicit and
   implicit conventions, groups each change type into its own commit, runs
-  focused checks, and writes English Conventional Commit messages.
+  focused checks, writes English Conventional Commit messages, and has factual
+  claims in message bodies checked against the source.
 ---
 
 # Commit changes safely
@@ -53,7 +54,9 @@ be intentional, verification fails, or history rewriting is not clearly safe.
    `Co-authored-by` trailer.
 7. Never bypass hooks, force-add ignored files, create an empty commit, rewrite
    public history, or force-push unless the user explicitly requests the exact
-   action and understands its consequence.
+   action and understands its consequence. The one exception is the `amend!`
+   commit described in "Fold corrections into earlier commits", which is empty
+   only until the autosquash rebase folds it away.
 8. Do not discard, restore, delete, or silently unstage user changes.
 9. Never push to a remote unless the user explicitly authorizes that push in the
    current request. Committing, amending, or verifying does not authorize
@@ -255,53 +258,95 @@ in the subject and explain what broke and how to migrate in the body or a
 Write a body unless the subject says everything a reader could ask (a plain
 version bump, a rename, a typo fix) or repository policy or the user forbids it,
 even when the history has few bodies. Write for someone reading `git blame` a
-year from now, who has the diff but not this session. Cover what applies, in
-roughly this order:
+year from now, who has the diff but not this session, and tell them only what
+they could not get from the subject, the diff, or the project itself. Be
+concrete (version, flag, errno, hash), and include what applies:
 
-1. **Situation:** what was wrong or missing, under which setup, version or
-   input. Quote the exact error, indented by two spaces.
-2. **Cause:** why it happens, when not obvious; cite commits as
-   `<short-hash> ("<subject>")`.
-3. **Change:** what the commit does, as behavior, in imperative mood.
-4. **Reasoning:** why this approach; alternatives tried or discussed and why
-   they were dropped.
-5. **Boundaries:** what stays the same or takes a different path.
-6. **Evidence:** what was built or tested and passed, documented behavior relied
-   on. Checks that were skipped or could not run belong in your reply to the
-   user, not in the commit.
+- the problem or failure and the setup it happens on (version, platform, input),
+  with any error quoted verbatim and indented by two spaces;
+- why it happens, citing commits as `<short-hash> ("<subject>")`, only when you
+  checked it (see "Only state what you checked"); otherwise state what you
+  observed and the fix, and leave the cause out;
+- what the commit does, as behavior, in imperative mood, when the subject does
+  not already say it;
+- anything a reviewer would otherwise have to find out themselves: a behavior
+  change, a commit that leaves the build broken until the next one, a dependency
+  on another commit;
+- an alternative, only when the user or a reviewer raised it, or a reviewer
+  would plausibly ask why it was not used; and
+- checks that ran and passed, when they show something the diff cannot. Checks
+  that were skipped or could not run belong in your reply to the user, not in
+  the commit.
 
-Most of this comes from the session: the errors hit, causes found, approaches
-dropped, checks run. Carry it over instead of leaving it behind, and be concrete
-(version, flag, errno, hash). Write only what the diff, command output, source
-read or the user established; leave out anything you did not check and side
-remarks unrelated to this change. Prose wrapped at 72 columns; no headings, no
-file-by-file narration, no restating the subject or the diff. Let length follow
-content.
+Leave out what the diff already shows, file-by-file narration, alternatives
+nobody raised, what stays the same unless a reviewer would plausibly worry about
+it, background the project's maintainers already know (where their own files
+come from, how their tools work), and how the session got there ("to keep the
+tree bisectable", "after trying X"). Wrap prose at 72 columns; no headings. Most
+bodies are a few sentences.
+
+The reason the change was needed comes first. When neither the session, the
+user, nor the source you read tells you that reason, ask the user for it instead
+of writing a body from what you could find: a body that explains only a side
+detail, such as a tag or a pin, reads as the whole story.
+
+### Only state what you checked
+
+A wrong claim in a commit message costs more than a missing one: reviewers have
+to disprove it, and it stays in the history. The usual failure is not invention
+but a claim broader than what was looked at. Before keeping a sentence, check it
+against these rules:
+
+- **Scope:** every "all", "every", "only", "none", "no longer", "since",
+  "before", version range, and bare plural ("the upstream fixes", "older
+  releases") must match exactly what you looked at. If you checked one patch,
+  one version, or one caller, name that one instead of generalizing.
+- **Mechanism:** explain why code outside the diff behaves as it does only after
+  reading the code that does it, at the versions the sentence names. A plausible
+  reason you did not read is a guess.
+- **Negatives:** write "doesn't provide", "isn't used", or "no longer applies"
+  only after a search that would have found it.
+- **Other projects:** state what another project does, intends, or uses only
+  from a source you can cite, and name the source in the message when a reviewer
+  could not easily find it.
+- **Wording:** use the project's own terms (in nixpkgs, an expression, not a
+  recipe), not ones that came up in the session.
+
+Do not keep a doubtful claim by hedging it ("probably", "seems to"): verify it,
+narrow it to what you checked, or delete it.
+
+This nixos-raspberrypi message follows both sections:
 
 ```text
-linux-rpi: vendor the tools __u128 backport
+nixpkgs-rpi: pass on only the unfree settings that exist
 
-nixos-26.11 ships linux-headers 7.3, whose arm64 UAPI headers
-(asm/ptrace.h, asm/sigcontext.h) use __u128. Kernel trees without
-upstream 10a47fb67340 ("tools: linux/types.h: Add 128-bit integer
-types for arm64 UAPI structures") lack the typedef in tools/, so
-building tools/bpf/resolve_btfids natively on aarch64 fails:
+The `rpi` package set got `allowUnfreePredicate` from the system's
+nixpkgs config even when the system defined no predicate: the attribute
+was there, but reading it threw.
 
-  asm/ptrace.h:96:9: error: unknown type name '__u128'
+Up to 26.05, check-meta.nix only read the predicate for unfree
+packages, so only those failed, with this error instead of the usual
+refusal. On 26.11 it reads the predicate once, the first time any
+package is checked, whenever `allowUnfree` is off, so nothing in
+`pkgs.rpi` (libcamera, rpicam-apps, ...) evaluated:
 
-6fdf35c meant to handle this by reusing nixpkgs'
-kernelPatches.tools_128bit_types, but neither nixos-26.05 nor
-nixos-26.11 provides it, so the patch was silently skipped. Vendor the
-backport instead.
+  error: attribute 'allowUnfreePredicate' missing
 
-Stable picked it up in 6.1.193, 6.6.163, 6.12.119 and 6.18.65, where
-it no longer applies, so only apply it to older trees.
+`allowUnfreePackages` wasn't passed on at all, so unfree packages
+allowed by name in the system's config were still refused in
+`pkgs.rpi`.
+
+Pass on all three, each only when the system's config has it. In
+practice only the predicate can be missing, as the other two are
+options with defaults, but the system's nixpkgs can be older than the
+one `pkgs.rpi` imports.
 ```
 
 In message-only mode, do not stage or commit; stop after returning the proposed
-message. Describe the staged diff when the index is non-empty, or the unstaged
-diff otherwise. If staged and unstaged changes represent different purposes and
-the user did not identify one, ask which patch the message should describe.
+message, once its claims are checked as described in "Check the claims".
+Describe the staged diff when the index is non-empty, or the unstaged diff
+otherwise. If staged and unstaged changes represent different purposes and the
+user did not identify one, ask which patch the message should describe.
 
 ## Commit and verify
 
@@ -319,11 +364,69 @@ each additional group. If a later group or check reveals that a change belongs
 to an earlier commit made in this session, fold it in as described in "Fold
 corrections into earlier commits" instead of leaving a separate cleanup commit.
 
-Report each commit with its short hash, exact subject, and one sentence
-summarizing its contents. Mention remaining changes only when they need the
-user's attention, especially intentional exclusions or suspicious files. Do not
-push afterward; pushing is a separate action that requires explicit
+After the last group, check the claims in the messages as described in "Check
+the claims". Then report each commit with its short hash, exact subject, and one
+sentence summarizing its contents. Mention remaining changes only when they need
+the user's attention, especially intentional exclusions or suspicious files. Do
+not push afterward; pushing is a separate action that requires explicit
 authorization.
+
+## Check the claims
+
+Authors misjudge what they have checked, so have the claims in the bodies
+checked by someone who did not write them. Do this once per batch: after the
+last commit and before reporting, or on the draft in message-only mode.
+
+### Decide whether a check is needed
+
+Sort every sentence of every body in the batch.
+
+- **Safe:** what this diff does (even when it says "all" or "only" about the
+  diff's own change), output quoted verbatim from this session, a check that ran
+  in this session, or something the user said.
+- **Needs checking:**
+  - why code outside the diff (elsewhere in the repository, a dependency,
+    upstream, the toolchain, the build system) behaves as it does;
+  - anything about a version other than the one built and tested;
+  - a generalization beyond what was looked at: "all", "every", "only", "none",
+    a bare plural, or several items explained by one reason;
+  - a negative about code outside the diff; or
+  - what another project does, intends, or uses.
+
+A sentence is safe only when every part of it is. Sort by the kind of claim, not
+by how sure you are: a claim you believe you read still needs checking. When no
+sentence needs checking, skip the rest of this section. Version bumps, renames,
+local refactors, and fixes whose body is the error and the change usually skip
+it.
+
+### Run the check
+
+If a subagent tool is available, run the check in a subagent with fresh context:
+a request to commit or to draft a message includes this check. Give it only:
+
+- the repository path and this batch's commits (`<base>..HEAD`, where `<base>`
+  is the parent of the batch's first commit), or in message-only mode the diff
+  and the draft;
+- the sentences that need checking, grouped by commit; and
+- the task: check each sentence against the source at the versions it names
+  (fetch those versions, read lockfiles and pinned inputs, search upstream),
+  edit nothing, and report each sentence as supported (citing file and line at a
+  version, or a command and its output), broader than the evidence (with what
+  the evidence does support), contradicted (with the evidence), or not
+  checkable.
+
+Do not pass on the session's conclusions, your reasoning, or which claims you
+expect to hold: the check is only worth running if it does not start from them.
+Without a subagent tool, do the same pass yourself as a separate step, reopening
+each source instead of relying on what you remember reading.
+
+### Act on the result
+
+For each sentence not reported as supported, narrow it to what the evidence
+supports, delete it, or keep it only after verifying it yourself against the
+source; never just hedge it. Update the draft, or reword the affected commits as
+described in "Fold corrections into earlier commits". In your reply, mention
+removed claims that mattered to the change.
 
 ## Amend only when history safety is established
 
@@ -342,8 +445,9 @@ protected branch, or any branch that may be shared. Ask when uncertain.
 
 Before `git commit --amend`, review the complete result: existing `HEAD` plus
 the staged patch. Preserve the message with `--no-edit` only when it still
-describes the whole amended commit; otherwise rewrite it. Do not rebase, reset,
-or force-push as an incidental part of amending; the only other history rewrite
+describes the whole amended commit; otherwise rewrite it, and check the new
+message's claims as described in "Check the claims". Do not rebase, reset, or
+force-push as an incidental part of amending; the only other history rewrite
 this skill performs is the scoped `--autosquash` rebase described in "Fold
 corrections into earlier commits".
 
@@ -351,7 +455,8 @@ corrections into earlier commits".
 
 You may discover mid-session that a change belongs to a commit already made in
 this session: a missed hunk of a fix, a test, a closely related documentation
-tweak. Fold it into that commit instead of leaving a separate cleanup commit.
+tweak, a corrected message. Fold it into that commit instead of leaving a
+separate cleanup commit.
 
 First confirm the target commit is local, unshared, and created in this session
 (or explicitly identified by the user) using the amend-safety checks above. Stop
@@ -381,13 +486,35 @@ target sits:
   `git rebase --continue`, or `git rebase --abort` to restore the pre-rebase
   state when the fold is not worth the trouble.
 
+- **Only the message changes:** write the complete new message, subject and
+  body, to a file outside the repository. When the target is `HEAD`,
+  `git commit --amend -F <file>` with nothing staged. When it is earlier, create
+  an `amend!` commit instead: `--fixup=reword:` opens an editor and cannot take
+  `-F`, so put `amend! <target subject>` and a blank line before the new
+  message, commit it, and fold it with the same autosquash rebase. Git replaces
+  the target's whole message with everything after that blank line, so leaving
+  out the new subject turns the first body line into the subject:
+
+  ```text
+  amend! <target subject>
+
+  <new subject>
+
+  <new body>
+  ```
+
+  ```bash
+  git commit --allow-empty -F <file>
+  ```
+
 `git rebase` requires a clean tracked working tree and index. If other planned
-commit groups remain in this session, leave the `fixup!` commit in place and run
-one autosquash rebase after the remaining groups are committed. If unrelated
-tracked changes are dirty in the working tree or index, do not stash or alter
-them silently; leave the `fixup!` commit in place and ask the user how to
-proceed. Never push or share a history that still contains `fixup!` or `squash!`
-commits, and never force-push a rebased branch without explicit authorization.
+commit groups remain in this session, leave the `fixup!` or `amend!` commit in
+place and run one autosquash rebase after the remaining groups are committed. If
+unrelated tracked changes are dirty in the working tree or index, do not stash
+or alter them silently; leave the `fixup!` or `amend!` commit in place and ask
+the user how to proceed. Never push or share a history that still contains
+`fixup!`, `amend!`, or `squash!` commits, and never force-push a rebased branch
+without explicit authorization.
 
 After a rebase, re-verify with `git status --short`, `git show` on the rewritten
 commits, and the checks that apply to the folded change.
@@ -415,6 +542,8 @@ Stop and ask rather than guessing when:
 - a likely secret, suspicious artifact, unexpected binary, or mass deletion is
   present;
 - relevant checks or hooks fail;
+- the reason a change was needed cannot be established from the session, the
+  user, or the source;
 - repository guidance conflicts or grouping is materially ambiguous;
 - amending may rewrite shared history;
 - a correction would have to be folded into a commit that is shared or cannot be
