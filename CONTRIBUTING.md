@@ -21,6 +21,7 @@ Use `pi install` with a local path to register each package for development:
 
 ```bash
 pi install ./packages/binary-file-guard
+pi install ./packages/context-fold
 pi install ./packages/llms-txt
 pi install ./packages/search-delegator
 pi install ./packages/staan-search

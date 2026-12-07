@@ -13,6 +13,7 @@ We built these for our own way of using Pi; we focus on keeping the model's cont
 | Package                                            | Description                                                           |
 | -------------------------------------------------- | --------------------------------------------------------------------- |
 | [`binary-file-guard`](packages/binary-file-guard/) | Block `read` from reading binary files                                |
+| [`context-fold`](packages/context-fold/)           | Let the model fold finished work into summaries and restore it        |
 | [`llms-txt`](packages/llms-txt/)                   | Fetch and cache `llms.txt` from domains that publish it (still rare)  |
 | [`search-delegator`](packages/search-delegator/)   | Block web tools on the main model and delegate to a searcher subagent |
 | [`staan-search`](packages/staan-search/)           | Staan AI European search tool for pi                                  |
@@ -31,6 +32,7 @@ The extensions need Pi 1.6 or later. Install each package with `pi install`:
 ```bash
 # Extensions
 pi install npm:@m4ss/pi-binary-file-guard
+pi install npm:@m4ss/pi-context-fold
 pi install npm:@m4ss/pi-llms-txt
 pi install npm:@m4ss/pi-search-delegator
 pi install npm:@m4ss/pi-staan-search

@@ -1,0 +1,59 @@
+{
+  "name": "@m4ss/pi-context-fold",
+  "version": "0.1.0",
+  "description": "Let the model fold finished parts of a Pi conversation into summaries and restore them on demand, using Pi's context edits",
+  "license": "MIT",
+  "author": "Paolo Barbolini <paolo.barbolini@m4ss.net>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/M4SS-Code/pi-packages.git",
+    "directory": "packages/context-fold"
+  },
+  "bugs": {
+    "url": "https://github.com/M4SS-Code/pi-packages/issues"
+  },
+  "homepage": "https://github.com/M4SS-Code/pi-packages/tree/main/packages/context-fold#readme",
+  "keywords": [
+    "pi",
+    "pi-package",
+    "pi-extension",
+    "context",
+    "compaction"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "README.md",
+    "LICENSE",
+    "src",
+    "!src/*.test.ts",
+    "tsconfig.json"
+  ],
+  "main": "./src/index.ts",
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:peer",
+    "typebox": "catalog:peer",
+    "@earendil-works/pi-tui": "catalog:peer"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@earendil-works/pi-ai": "catalog:",
+    "typebox": "catalog:",
+    "@earendil-works/pi-tui": "catalog:"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
