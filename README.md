@@ -118,6 +118,25 @@ Hetzner's [Inference API](https://www.hetzner.com/ai/inference-api/) is OpenAI-c
             "cacheRead": 0.018,
             "cacheWrite": 0
           }
+        },
+        {
+          "id": "Qwen/Qwen4-35B-A3B",
+          "name": "Qwen4 35B",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "medium": null,
+            "max": null
+          },
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "cost": {
+            "input": 0.055,
+            "output": 0.33,
+            "cacheRead": 0.01,
+            "cacheWrite": 0
+          }
         }
       ]
     }
