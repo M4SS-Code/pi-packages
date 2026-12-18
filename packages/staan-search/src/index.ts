@@ -2,8 +2,8 @@
  * @m4ss/pi-staan-search
  *
  * Registers a `staan_search` tool powered by the Staan.ai Web Search for AI API.
- * Supports web and news endpoints with semantic enrichment and dork-style
- * domain filtering (site:domain, -domain.tld).
+ * Semantic enrichment and dork-style domain filtering (site:domain,
+ * -domain.tld) on web results.
  * Requires STAAN_API_KEY environment variable.
  */
 
@@ -32,7 +32,6 @@ interface SearchDetails {
   query: string;
   market?: string;
   resultCount: number;
-  endpoint: "web" | "news";
   offset?: number;
   searchId?: string;
   alteredQuery?: string;
@@ -78,11 +77,6 @@ const SearchParams = Type.Object({
         "Language/region of the results. Default: fr-fr (French results). Match the query's language, e.g. en-us for English queries.",
     }),
   ),
-  type: Type.Optional(
-    stringEnum(["web", "news"] as const, {
-      description: "Search type. Default: web",
-    }),
-  ),
   offset: Type.Optional(
     Type.Number({
       description: "Pagination offset (0, 10, 20, or 30)",
@@ -117,7 +111,7 @@ export default function (pi: ExtensionAPI) {
     // ---------------------------------------------------------------------------
 
     execute: async (toolCallId, params, signal, _onUpdate, _ctx) => {
-      const { query, market = "fr-fr", type = "web", offset } = params;
+      const { query, market = "fr-fr", offset } = params;
 
       const apiKey = process.env.STAAN_API_KEY;
       if (!apiKey) {
@@ -154,28 +148,17 @@ export default function (pi: ExtensionAPI) {
 
       const snappedOffset = normalizeOffset(offset, hygieneNotes);
 
-      const endpoint = type === "news" ? "news" : "web";
-
       // -- Build request --
       const request: StaanRequest = { q, market };
       if (snappedOffset !== undefined) request.offset = snappedOffset;
-      // Search for AI enrichment is only available for web search
-      if (endpoint === "web") {
-        request.extra_snippets = true;
-        request.min_score = ENRICHMENT_MIN_SCORE;
-        request.max_snippets = ENRICHMENT_MAX_SNIPPETS;
-      }
+      request.extra_snippets = true;
+      request.min_score = ENRICHMENT_MIN_SCORE;
+      request.max_snippets = ENRICHMENT_MAX_SNIPPETS;
       if (useInclude) request.include_domains = useInclude;
       if (useExclude) request.exclude_domains = useExclude;
 
-      const data = await searchStaan({
-        endpoint,
-        request,
-        apiKey,
-        signal,
-      });
-      const results =
-        (endpoint === "news" ? data.news?.results : data.web?.results) ?? [];
+      const data = await searchStaan({ request, apiKey, signal });
+      const results = data.web?.results ?? [];
 
       // -- Format results --
       const lines: string[] = [];
@@ -228,7 +211,6 @@ export default function (pi: ExtensionAPI) {
       const details: SearchDetails = {
         query: q,
         market,
-        endpoint,
         offset: request.offset,
         resultCount: results.length,
         searchId: data.search_id,
@@ -252,9 +234,7 @@ export default function (pi: ExtensionAPI) {
 
     renderCall(args: SearchParamsType, _theme, _context) {
       const marketLabel = ` [${args.market ?? "fr-fr"}]`;
-      const typeLabel =
-        args.type && args.type !== "web" ? ` (${args.type})` : "";
-      const text = `staan_search: "${args.query}"${marketLabel}${typeLabel}`;
+      const text = `staan_search: "${args.query}"${marketLabel}`;
       return new Text(text, 0, 0);
     },
 

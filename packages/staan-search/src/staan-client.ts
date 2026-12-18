@@ -43,7 +43,6 @@ export const SUPPORTED_MARKETS = [
 // ---------------------------------------------------------------------------
 
 export type Market = (typeof SUPPORTED_MARKETS)[number];
-export type SearchEndpoint = "web" | "news";
 
 /** Request payload sent to the Staan API. */
 export interface StaanRequest {
@@ -81,7 +80,6 @@ export interface StaanResponse {
     offset: number;
   };
   web?: { results: StaanResult[] };
-  news?: { results: StaanResult[] };
 }
 
 // ---------------------------------------------------------------------------
@@ -89,7 +87,6 @@ export interface StaanResponse {
 // ---------------------------------------------------------------------------
 
 export interface SearchStaanOptions {
-  endpoint: SearchEndpoint;
   request: StaanRequest;
   apiKey: string;
   signal?: AbortSignal;
@@ -103,7 +100,6 @@ export interface SearchStaanOptions {
  * per-call knowledge that could justify a different value.
  */
 export async function searchStaan({
-  endpoint,
   request,
   apiKey,
   signal,
@@ -115,7 +111,7 @@ export async function searchStaan({
   try {
     let response: Response;
     try {
-      response = await fetch(`https://api.staan.ai/v2/search/${endpoint}`, {
+      response = await fetch("https://api.staan.ai/v2/search/web", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -129,7 +125,7 @@ export async function searchStaan({
       const msg =
         e instanceof Error ? e.message : typeof e === "string" ? e : String(e);
       throw new Error(
-        `Staan ${endpoint} search fetch failed (market=${request.market}): ${msg}`,
+        `Staan search fetch failed (market=${request.market}): ${msg}`,
       );
     }
 
@@ -146,27 +142,27 @@ export async function searchStaan({
           '\nHint: fallback routing rejected domain filters. Prefer market="fr-fr" or retry without site:/-domain dorks.';
       }
       throw new Error(
-        `Staan API error (${response.status}) for market=${request.market}, endpoint=${endpoint}: ${errText}${hint}`,
+        `Staan API error (${response.status}) for market=${request.market}: ${errText}${hint}`,
       );
     }
 
     const body = await readBodyBounded(response, MAX_RESPONSE_BYTES);
     if (body.truncated) {
       throw new Error(
-        `Staan ${endpoint} response exceeded ${MAX_RESPONSE_BYTES} bytes — refusing to parse a truncated body`,
+        `Staan search response exceeded ${MAX_RESPONSE_BYTES} bytes — refusing to parse a truncated body`,
       );
     }
     try {
       return JSON.parse(body.text) as StaanResponse;
     } catch {
       throw new Error(
-        `Staan ${endpoint} search returned invalid JSON (market=${request.market})`,
+        `Staan search returned invalid JSON (market=${request.market})`,
       );
     }
   } catch (e: unknown) {
     if (timeout.timedOut) {
       throw new Error(
-        `Staan ${endpoint} search timed out after ${DEFAULT_FETCH_TIMEOUT_MS}ms (market=${request.market})`,
+        `Staan search timed out after ${DEFAULT_FETCH_TIMEOUT_MS}ms (market=${request.market})`,
       );
     }
     throw e;
