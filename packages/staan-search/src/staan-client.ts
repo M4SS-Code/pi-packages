@@ -141,6 +141,10 @@ export async function searchStaan({
         hint =
           '\nHint: fallback routing rejected domain filters. Prefer market="fr-fr" or retry without site:/-domain dorks.';
       }
+      if (response.status === 402) {
+        hint =
+          "\nHint: Staan bills with prepaid credits; a 402 means the balance can't cover the call. Top up at https://staan.ai/console.";
+      }
       throw new Error(
         `Staan API error (${response.status}) for market=${request.market}: ${errText}${hint}`,
       );
