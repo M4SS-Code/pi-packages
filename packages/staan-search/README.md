@@ -36,9 +36,15 @@ staan_search("PostgreSQL performance", market="en-us")
 
 Get a key at the [Staan console](https://staan.ai/console).
 
-- Free tier: 1,000 requests/month
-- Web Search: €1 / 1,000 requests
-- Web Search for AI: €2 / 1,000 requests
+Staan bills with credits (1 credit = €0.002, excl. VAT) drawn from a prepaid
+balance you top up by card:
+
+- Free tier: 2,000 credits/month (2,000 Web Search calls or 1,000 Web Search
+  for AI calls); unused credits don't roll over
+- Web Search: €2 / 1,000 calls (1 credit per call)
+- Web Search for AI: €4 / 1,000 calls (2 credits per call)
+
+Full pricing: [staan.ai/pricing](https://staan.ai/pricing)
 
 ## Limits
 
