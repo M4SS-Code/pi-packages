@@ -76,6 +76,7 @@ Hetzner's [Inference API](https://www.hetzner.com/ai/inference-api/) is OpenAI-c
             "max": "max"
           },
           "contextWindow": 1048576,
+          "maxTokens": 65536,
           "cost": {
             "input": 0.63,
             "output": 2.52,
@@ -96,6 +97,7 @@ Hetzner's [Inference API](https://www.hetzner.com/ai/inference-api/) is OpenAI-c
           },
           "input": ["text", "image"],
           "contextWindow": 1048576,
+          "maxTokens": 65536,
           "cost": {
             "input": 0.1,
             "output": 0.4,
@@ -112,6 +114,7 @@ Hetzner's [Inference API](https://www.hetzner.com/ai/inference-api/) is OpenAI-c
             "max": "max"
           },
           "contextWindow": 262144,
+          "maxTokens": 65536,
           "cost": {
             "input": 0.07,
             "output": 0.28,
@@ -132,6 +135,7 @@ Hetzner's [Inference API](https://www.hetzner.com/ai/inference-api/) is OpenAI-c
           },
           "input": ["text", "image"],
           "contextWindow": 1048576,
+          "maxTokens": 65536,
           "cost": {
             "input": 0.055,
             "output": 0.33,
@@ -170,7 +174,7 @@ Export your Scaleway project ID as `SCW_PROJECT_ID` and an API secret key as `SC
             "max": "max"
           },
           "contextWindow": 262144,
-          "maxTokens": 16384,
+          "maxTokens": 24576,
           "cost": {
             "input": 1.8,
             "output": 5.5,
