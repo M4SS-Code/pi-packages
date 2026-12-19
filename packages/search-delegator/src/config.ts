@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { atomicFileWrite } from "./utils";
 
 export interface Config {
   /** Tools to block on the main model. Defaults to search tools. */
@@ -65,6 +66,33 @@ export function loadConfig(): Config {
   } catch {
     return { ...DEFAULT_CONFIG };
   }
+}
+
+/**
+ * Set one field in the config file, keeping everything else in it as written.
+ * A file that does not parse is left alone (it may hold edits the user wants
+ * back) and reported instead.
+ */
+export function saveConfigField<K extends keyof Config>(
+  key: K,
+  value: Config[K],
+): Config {
+  const path = configPath();
+  let raw: Record<string, unknown> = {};
+  if (existsSync(path)) {
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      throw new Error(`${path} is not a JSON object`);
+    }
+    raw = parsed as Record<string, unknown>;
+  }
+  raw[key] = value;
+  atomicFileWrite(path, `${JSON.stringify(raw, null, 2)}\n`);
+  return sanitizeConfig(raw);
 }
 
 /**

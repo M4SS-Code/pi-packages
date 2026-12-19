@@ -43,13 +43,20 @@ It creates `~/.pi/agent/agents/searcher.md` and blocks the web tools at session 
 
 ## Commands
 
-| Command             | Action              |
-| ------------------- | ------------------- |
-| `/search-delegator` | Show current status |
+| Command                                 | Action                                                           |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `/search-delegator`                     | Show current status, including whether the searcher model exists |
+| `/search-delegator model`               | Pick the searcher model from the models that have credentials    |
+| `/search-delegator model <provider/id>` | Set the searcher model directly (a `:<thinking>` suffix works)   |
+| `/search-delegator model inherit`       | Use the main model's default again                               |
+
+At session start the extension warns if `searcher_model` names a model Pi no
+longer knows, one without credentials, or a bare ID that several providers
+offer.
 
 ## Configuration
 
-Config file: `~/.pi/agent/search-delegator.json` (missing fields fall back to defaults).
+Config file: `~/.pi/agent/search-delegator.json` (missing fields fall back to defaults). `/search-delegator model` edits `searcher_model` for you and leaves the other fields as written.
 
 | Field                    | Default                                     | Description                                                                                                                     |
 | ------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
