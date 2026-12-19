@@ -127,6 +127,7 @@ Hetzner's [Inference API](https://www.hetzner.com/ai/inference-api/) is OpenAI-c
             "off": "none",
             "minimal": null,
             "medium": null,
+            "xhigh": "xhigh",
             "max": null
           },
           "input": ["text", "image"],
