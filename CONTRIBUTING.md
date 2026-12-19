@@ -26,6 +26,7 @@ pi install ./packages/llms-txt
 pi install ./packages/search-delegator
 pi install ./packages/staan-search
 pi install ./packages/web-fetch
+pi install ./packages/hetzner-provider
 pi install ./packages/pi-skills
 ```
 

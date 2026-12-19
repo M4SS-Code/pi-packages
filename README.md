@@ -19,6 +19,12 @@ We built these for our own way of using Pi; we focus on keeping the model's cont
 | [`staan-search`](packages/staan-search/)           | Staan AI European search tool for pi                                  |
 | [`web-fetch`](packages/web-fetch/)                 | Fetch web pages and convert HTML to Markdown                          |
 
+### Providers
+
+| Package                                          | Description                |
+| ------------------------------------------------ | -------------------------- |
+| [`hetzner-provider`](packages/hetzner-provider/) | Hetzner Inference API (EU) |
+
 ### Skills
 
 | Package                            | Description                                          |
@@ -37,6 +43,9 @@ pi install npm:@m4ss/pi-llms-txt
 pi install npm:@m4ss/pi-search-delegator
 pi install npm:@m4ss/pi-staan-search
 pi install npm:@m4ss/pi-web-fetch
+
+# Providers
+pi install npm:@m4ss/pi-provider-hetzner
 
 # Skills
 pi install npm:@m4ss/pi-skills
