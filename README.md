@@ -21,9 +21,10 @@ We built these for our own way of using Pi; we focus on keeping the model's cont
 
 ### Providers
 
-| Package                                          | Description                |
-| ------------------------------------------------ | -------------------------- |
-| [`hetzner-provider`](packages/hetzner-provider/) | Hetzner Inference API (EU) |
+| Package                                            | Description                   |
+| -------------------------------------------------- | ----------------------------- |
+| [`hetzner-provider`](packages/hetzner-provider/)   | Hetzner Inference API (EU)    |
+| [`scaleway-provider`](packages/scaleway-provider/) | Scaleway Generative APIs (EU) |
 
 ### Skills
 
@@ -46,6 +47,7 @@ pi install npm:@m4ss/pi-web-fetch
 
 # Providers
 pi install npm:@m4ss/pi-provider-hetzner
+pi install npm:@m4ss/pi-provider-scaleway
 
 # Skills
 pi install npm:@m4ss/pi-skills

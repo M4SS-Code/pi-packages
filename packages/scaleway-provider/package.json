@@ -1,0 +1,56 @@
+{
+  "name": "@m4ss/pi-provider-scaleway",
+  "version": "0.1.0",
+  "description": "Scaleway Generative APIs as a Pi provider: OpenAI-compatible models hosted in Scaleway's EU data centers",
+  "license": "MIT",
+  "author": "Paolo Barbolini <paolo.barbolini@m4ss.net>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/M4SS-Code/pi-packages.git",
+    "directory": "packages/scaleway-provider"
+  },
+  "bugs": {
+    "url": "https://github.com/M4SS-Code/pi-packages/issues"
+  },
+  "homepage": "https://github.com/M4SS-Code/pi-packages/tree/main/packages/scaleway-provider#readme",
+  "keywords": [
+    "pi",
+    "pi-package",
+    "pi-extension",
+    "provider",
+    "scaleway"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "README.md",
+    "LICENSE",
+    "src",
+    "!src/*.test.ts",
+    "tsconfig.json"
+  ],
+  "main": "./src/index.ts",
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:peer"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-coding-agent": "catalog:"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts",
+    "smoke": "node --import tsx ../../scripts/provider-smoke.mts scaleway"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
