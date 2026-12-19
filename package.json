@@ -4,8 +4,8 @@
   "packageManager": "pnpm@12.14.0",
   "scripts": {
     "check:all": "pnpm -r run check",
-    "format": "prettier --write \"**/*.{ts,json,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,json,md}\"",
+    "format": "prettier --write \"**/*.{ts,mts,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,mts,json,md}\"",
     "test:all": "pnpm -r test",
     "check:duplicates": "sh scripts/check-duplicated-helpers.sh"
   },
