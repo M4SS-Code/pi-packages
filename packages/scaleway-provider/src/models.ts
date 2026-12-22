@@ -1,7 +1,7 @@
 /**
  * Scaleway Generative APIs models.
  *
- * Source: https://www.scaleway.com/en/docs/generative-apis/reference-content/supported-models/
+ * Source: https://www.scaleway.com/en/docs/generative-apis/model-capabilities/supported-models/
  * Prices are EUR per million tokens, excluding VAT, from
  * https://www.scaleway.com/en/pricing/model-as-a-service/ (Generative APIs,
  * Serverless).
