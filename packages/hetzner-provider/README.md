@@ -27,12 +27,12 @@ Then pick a model with `/model` or `pi --model hetzner/zai-org/GLM-5.3`.
 
 ## Models
 
-| Model                   | Name          | Images | Context |
-| ----------------------- | ------------- | ------ | ------- |
-| `zai-org/GLM-5.3`       | GLM 5.3       | no     | 1M      |
-| `zai-org/GLM-5.3-Flash` | GLM 5.3 Flash | yes    | 1M      |
-| `Aleph-Alpha/Kolibri-1` | Kolibri 1     | no     | 256K    |
-| `Qwen/Qwen4-35B-A3B`    | Qwen4 35B     | yes    | 1M      |
+| Model                      | Name          | Images | Context |
+| -------------------------- | ------------- | ------ | ------- |
+| `zai-org/GLM-5.3`          | GLM 5.3       | no     | 1M      |
+| `zai-org/GLM-5.3-Flash`    | GLM 5.3 Flash | yes    | 1M      |
+| `Aleph-Alpha/Bienenelfe-1` | Bienenelfe 1  | no     | 256K    |
+| `Qwen/Qwen4-35B-A3B`       | Qwen4 35B     | yes    | 1M      |
 
 ## Adjusting models
 
