@@ -1,6 +1,6 @@
 {
   "name": "@m4ss/pi-provider-hetzner",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Hetzner Inference API as a Pi provider: OpenAI-compatible models hosted in Hetzner's EU data centers",
   "license": "MIT",
   "author": "Paolo Barbolini <paolo.barbolini@m4ss.net>",
