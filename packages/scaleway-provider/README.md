@@ -33,7 +33,7 @@ Without it, requests go to your default project. Then pick a model with
 | Model                      | Name                | Images | Context |
 | -------------------------- | ------------------- | ------ | ------- |
 | `glm-5.3`                  | GLM 5.3             | no     | 256K    |
-| `deepseek-v4.1-flash-1017` | DeepSeek V4.1 Flash | yes    | 256K    |
+| `deepseek-v4.1-flash-1214` | DeepSeek V4.1 Flash | yes    | 256K    |
 | `qwen3.8-27b`              | Qwen 3.8 27B        | yes    | 256K    |
 
 > [!WARNING]

@@ -30,7 +30,7 @@ export const MODELS: ChatModel[] = [
     cost: { input: 1.8, output: 5.5, cacheRead: 0, cacheWrite: 0 },
   },
   {
-    id: "deepseek-v4.1-flash-1017",
+    id: "deepseek-v4.1-flash-1214",
     name: "DeepSeek V4.1 Flash",
     reasoning: true,
     thinkingLevelMap: { off: "none", minimal: null, medium: null, max: "max" },
