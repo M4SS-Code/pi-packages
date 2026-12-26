@@ -93,8 +93,11 @@ Check `git log --no-merges -n 20 -- path/to/area` for the touched area and
 `git log --no-merges -n 15 --format=medium` when subjects alone are not enough.
 Judge across a broad span of time rather than a short recent sample that a
 single PR, contributor burst, or bot batch can skew, and when the project's
-style clearly evolved, follow the current sustained norm. A history without
-commit bodies is not a reason to omit one (see "Write the body").
+style clearly evolved, follow the current sustained norm. Use history to match
+structural conventions (subject format, scopes, casing, trailers, and commit
+splitting); always write the body with the argumentation and natural prose
+described in "Write the body", even when past commits have no bodies or use flat
+or telegraphic prose.
 
 When contributing to an existing or open-source project, matching its explicit
 and implicit norms takes priority over this skill's defaults. Use the
@@ -257,63 +260,113 @@ in the subject and explain what broke and how to migrate in the body or a
 
 Write a body unless the subject says everything a reader could ask (a plain
 version bump, a rename, a typo fix) or repository policy or the user forbids it,
-even when the history has few bodies. Write for someone reading `git blame` a
-year from now, who has the diff but not this session, and tell them only what
-they could not get from the subject, the diff, or the project itself. Be
-concrete (version, flag, errno, hash), and include what applies:
+even when the history has few bodies. Make the commit self-contained: write a
+few paragraphs of clear, natural prose with enough context, reasoning, and
+trade-offs that someone reading `git log` or `git blame` years later can
+understand why the change was made and why it was done this way without having
+to track down the pull request, issue, or mailing list thread, or reconstruct
+the author's unstated reasoning.
 
-- the problem or failure and the setup it happens on (version, platform, input),
-  with any error quoted verbatim and indented by two spaces;
-- why it happens, citing commits as `<short-hash> ("<subject>")`, only when you
-  checked it (see "Only state what you checked"); otherwise state what you
-  observed and the fix, and leave the cause out;
-- what the commit does, as behavior, in imperative mood, when the subject does
-  not already say it;
-- anything a reviewer would otherwise have to find out themselves: a behavior
-  change, a commit that leaves the build broken until the next one, a dependency
-  on another commit;
-- an alternative, only when the user or a reviewer raised it, or a reviewer
-  would plausibly ask why it was not used; and
-- checks that ran and passed, when they show something the diff cannot. Checks
-  that were skipped or could not run belong in your reply to the user, not in
-  the commit.
+Write the body as a single connected train of thought from a maintainer to a
+peer, not as a checklist of separate topics or a summary of the diff. Group
+closely related points into the same paragraph and link each sentence to the
+next with explicit logical transitions
+(`Since ..., it cannot ..., which by itself is a good reason to ...`,
+`Furthermore, ... was introduced in <hash> on the grounds of ..., but ..., so ...`,
+`This could have instead been done by ..., but ...`,
+`While this is a rare case, ... so for these two reasons we opted for ...`,
+`This also strengthens the mitigation in <hash>: ...`).
 
-Leave out what the diff already shows, file-by-file narration, alternatives
-nobody raised, what stays the same unless a reviewer would plausibly worry about
-it, background the project's maintainers already know (where their own files
-come from, how their tools work), and how the session got there ("to keep the
-tree bisectable", "after trying X"). Wrap prose at 72 columns; no headings. Most
-bodies are a few sentences.
+Start with the requirement, standard, invariant, or bug that motivates the
+change and what goes wrong in practice (with any error quoted verbatim and
+indented by two spaces). Check `git log -S`, `git log -L`, or `git blame` on the
+code being changed, but cite an earlier commit in the body only when it earns
+its place: when reversing or reworking a deliberate prior decision whose stated
+rationale you need to address (Chesterton's fence — why its premise no longer
+holds, or why the old choice has the opposite effect in practice), when
+strengthening or superseding an earlier fix or workaround, when pinpointing a
+regression that broke working behavior, or when another commit's behavior
+explains a constraint on this change. Leave the history out when the old code
+was simply the initial implementation, a naive default, or an ordinary oversight
+with no rationale behind it — never write
+`"X has done Y since <initial-commit>"`. When citing a commit, use its short
+hash and add `("<subject>")` only when the sentence does not already state what
+that commit did.
 
-The reason the change was needed comes first. When neither the session, the
-user, nor the source you read tells you that reason, ask the user for it instead
-of writing a body from what you could find: a body that explains only a side
-detail, such as a tag or a pin, reads as the whole story.
+When a natural alternative exists or came up in the session, explain its
+concrete downside for users or callers, weigh the trade-off honestly (even when
+the failure mode is a rare edge case or a footgun left to the caller), and state
+why you opted for the chosen approach. Bring in implementation details only as
+premises for that decision (for instance, why generating or parsing the required
+format directly is simple enough not to need a heavier library), never to
+inventory constants, types, or branches that the diff already shows.
+
+When the change strengthens, simplifies, or supersedes an earlier commit,
+explain the gap in the previous mitigation and why the new guarantee is
+stronger, along with any candid reflection on what an earlier oversight showed
+about the design or dependency choice. Include checks that ran and passed when
+they show something the diff cannot, or benchmark tables with the setup
+(hardware, profile, sample count, versions); let a table speak for itself
+without a closing sentence that does the arithmetic or repeats the conclusion.
+Checks that were skipped or could not run belong in your reply to the user, not
+in the commit.
+
+When the session does not already spell out the motivation, trace the touched
+code, its callers, `git blame`, and the relevant dependencies or specifications
+to establish it. When the reason for the change — or the policy behind a choice
+that the code and history leave ambiguous — still lives only in the user's head
+or an external discussion, ask the user instead of guessing or writing a body
+that only describes what changed.
+
+Write at the level of abstraction a human maintainer uses, keeping your
+verification audit trail out of the prose: state facts and their consequences
+directly instead of writing `"X's documentation says..."`, listing a crate's
+internal manifest dependencies or download counts when
+`"barely has any dependencies of its own and is much more popular than..."`
+makes the argument, or re-explaining the internal mechanics of old code when
+stating what it relied on is clearer. Use idiomatic technical English: prefer
+_non-ASCII_ over _outside of ASCII_, _verbatim_ or _unchanged_ over _as it is_,
+_case-insensitively_ over _without regard to case_, and normal possessives
+(`foo`'s parser) over `the X of Y` (_the parser of foo_). Keep imperative mood
+for the subject line only; write the body in normal indicative prose, using
+active voice and natural maintainer phrasing (`we opted for`, `we wired`). Leave
+out file-by-file narration, strawman alternatives, background the project's
+maintainers already know, and session process ("to keep the tree bisectable",
+"after trying X"). Wrap prose at 72 columns; no headings.
 
 ### Only state what you checked
 
-A wrong claim in a commit message costs more than a missing one: reviewers have
-to disprove it, and it stays in the history. The usual failure is not invention
-but a claim broader than what was looked at. Before keeping a sentence, check it
-against these rules:
+A wrong factual claim in a commit message costs more than a missing one:
+reviewers have to disprove it, and it stays in the history. The usual failure is
+not invention but a claim broader than what was looked at. Before keeping a
+factual claim, check it against these rules:
 
 - **Scope:** every "all", "every", "only", "none", "no longer", "since",
   "before", version range, and bare plural ("the upstream fixes", "older
-  releases") must match exactly what you looked at. If you checked one patch,
-  one version, or one caller, name that one instead of generalizing.
+  releases") must match what you looked at. Name specific versions in the prose
+  only when behavior differs across versions (as in
+  `Up to 26.05... On 26.11...`) or in a benchmark setup; do not clutter general
+  arguments with lockfile version numbers or manifest dependency lists just to
+  prove you checked them.
 - **Mechanism:** explain why code outside the diff behaves as it does only after
-  reading the code that does it, at the versions the sentence names. A plausible
-  reason you did not read is a guess.
+  reading the code that does it. A plausible reason you did not read is a guess.
 - **Negatives:** write "doesn't provide", "isn't used", or "no longer applies"
   only after a search that would have found it.
-- **Other projects:** state what another project does, intends, or uses only
-  from a source you can cite, and name the source in the message when a reviewer
-  could not easily find it.
+- **Other projects:** state what another project does, intends, or requires only
+  from a source you checked, and state the concrete consequence for the program
+  or caller rather than paraphrasing its documentation ("its documentation
+  recommends...").
 - **Wording:** use the project's own terms (in nixpkgs, an expression, not a
   recipe), not ones that came up in the session.
 
-Do not keep a doubtful claim by hedging it ("probably", "seems to"): verify it,
-narrow it to what you checked, or delete it.
+Distinguish unverified factual claims from engineering judgment and trade-off
+reasoning. Never guess at how code behaves ("probably", "seems to"): verify the
+mechanism, narrow the factual claim to what you checked, or delete it. Do keep
+engineering judgments, trade-off weighting ("While this is a rare case, leaving
+that footgun to the caller..."), theoretical usage or failure scenarios ("in
+theory a user who... could..."), and ecosystem arguments ("projects that most
+likely already use..."). Qualifying the weight of an argument is good reasoning,
+not hedging a factual claim.
 
 This nixos-raspberrypi message follows both sections:
 
@@ -336,10 +389,9 @@ package is checked, whenever `allowUnfree` is off, so nothing in
 allowed by name in the system's config were still refused in
 `pkgs.rpi`.
 
-Pass on all three, each only when the system's config has it. In
-practice only the predicate can be missing, as the other two are
-options with defaults, but the system's nixpkgs can be older than the
-one `pkgs.rpi` imports.
+Although only `allowUnfreePredicate` can be missing in current nixpkgs
+(as the other two are options with defaults), we check all three in case
+the system's nixpkgs is older than the one `pkgs.rpi` imports.
 ```
 
 In message-only mode, do not stage or commit; stop after returning the proposed
@@ -383,21 +435,26 @@ Sort every sentence of every body in the batch.
 
 - **Safe:** what this diff does (even when it says "all" or "only" about the
   diff's own change), output quoted verbatim from this session, a check that ran
-  in this session, or something the user said.
-- **Needs checking:**
+  in this session, something the user said, and engineering judgments, trade-off
+  evaluations, or design conclusions ("While this is a rare case...", "so for
+  these two reasons we opted for...").
+- **Needs checking (factual claims only):**
   - why code outside the diff (elsewhere in the repository, a dependency,
     upstream, the toolchain, the build system) behaves as it does;
-  - anything about a version other than the one built and tested;
-  - a generalization beyond what was looked at: "all", "every", "only", "none",
-    a bare plural, or several items explained by one reason;
+  - anything about a version or commit other than the one built and tested;
+  - a factual generalization about code or versions beyond what was looked at:
+    "all", "every", "only", "none", a bare plural, or several items explained by
+    one mechanism;
   - a negative about code outside the diff; or
-  - what another project does, intends, or uses.
+  - what another project or specification does, intends, or requires.
 
-A sentence is safe only when every part of it is. Sort by the kind of claim, not
-by how sure you are: a claim you believe you read still needs checking. When no
-sentence needs checking, skip the rest of this section. Version bumps, renames,
-local refactors, and fixes whose body is the error and the change usually skip
-it.
+When a sentence combines a factual claim with an engineering judgment or
+trade-off argument, check only the factual claim and leave the argument intact;
+never strip out or flatten the reasoning just to make the sentence read like a
+bare source citation. Sort by the kind of factual claim, not by how sure you
+are: a factual claim you believe you read still needs checking. When no sentence
+needs checking, skip the rest of this section. Version bumps, renames, local
+refactors, and fixes whose body is the error and the change usually skip it.
 
 ### Run the check
 
@@ -408,11 +465,12 @@ a request to commit or to draft a message includes this check. Give it only:
   is the parent of the batch's first commit), or in message-only mode the diff
   and the draft;
 - the sentences that need checking, grouped by commit; and
-- the task: check each sentence against the source at the versions it names
-  (fetch those versions, read lockfiles and pinned inputs, search upstream),
-  edit nothing, and report each sentence as supported (citing file and line at a
-  version, or a command and its output), broader than the evidence (with what
-  the evidence does support), contradicted (with the evidence), or not
+- the task: check the factual claims in each sentence against the source at the
+  versions it names (fetch those versions, read lockfiles and pinned inputs,
+  search upstream), ignoring engineering judgments and trade-off evaluations,
+  edit nothing, and report each factual claim as supported (citing file and line
+  at a version, or a command and its output), broader than the evidence (with
+  what the evidence does support), contradicted (with the evidence), or not
   checkable.
 
 Do not pass on the session's conclusions, your reasoning, or which claims you
@@ -422,11 +480,12 @@ each source instead of relying on what you remember reading.
 
 ### Act on the result
 
-For each sentence not reported as supported, narrow it to what the evidence
+For each factual claim not reported as supported, narrow it to what the evidence
 supports, delete it, or keep it only after verifying it yourself against the
-source; never just hedge it. Update the draft, or reword the affected commits as
-described in "Fold corrections into earlier commits". In your reply, mention
-removed claims that mattered to the change.
+source; never just hedge an unverified code fact. Preserve the surrounding
+argument and trade-off reasoning. Update the draft, or reword the affected
+commits as described in "Fold corrections into earlier commits". In your reply,
+mention removed claims that mattered to the change.
 
 ## Amend only when history safety is established
 
