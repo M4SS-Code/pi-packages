@@ -275,7 +275,23 @@ next with explicit logical transitions
 `Furthermore, ... was introduced in <hash> on the grounds of ..., but ..., so ...`,
 `This could have instead been done by ..., but ...`,
 `While this is a rare case, ... so for these two reasons we opted for ...`,
-`This also strengthens the mitigation in <hash>: ...`).
+`This also strengthens the mitigation in <hash>: ...`). Because the whole
+session is in your context window, a sentence can look complete and unambiguous
+to you while still depending on a premise, constraint, or referent that only
+appeared in the conversation or tool output, or while its literal words say
+something different to a reader who has only the repository and the diff (the
+curse of knowledge and the illusion of transparency). State every premise a cold
+reader needs to follow the causal chain — especially when one part of the body
+would otherwise seem to conflict with another (for instance, saying that an
+input maps to a valid form and later saying the specification rejects it,
+without stating what the specification requires that the mapping hid). When the
+user describes a bug through their own deployment, a single reproducer, or
+debugging shorthand ("the unit file has ...", "when we pass ...", "kept it
+locked"), write the subject and body from the repository's perspective — stating
+the general rule the change enforces and using the user's setup or input as a
+concrete example rather than the whole story — and drop informal metaphors from
+the prompt altogether instead of defining them as aliases for the code's own
+terms.
 
 Start with the requirement, standard, invariant, or bug that motivates the
 change and what goes wrong in practice (with any error quoted verbatim and
@@ -304,12 +320,15 @@ inventory constants, types, or branches that the diff already shows.
 When the change strengthens, simplifies, or supersedes an earlier commit,
 explain the gap in the previous mitigation and why the new guarantee is
 stronger, along with any candid reflection on what an earlier oversight showed
-about the design or dependency choice. Include checks that ran and passed when
-they show something the diff cannot, or benchmark tables with the setup
-(hardware, profile, sample count, versions); let a table speak for itself
+about the design or dependency choice. Include checks that ran and passed only
+when they show something that neither the diff nor normal CI checks (the test
+suite, linters, formatting, or build) would catch, or benchmark tables with the
+setup (hardware, profile, sample count, versions); let a table speak for itself
 without a closing sentence that does the arithmetic or repeats the conclusion.
-Checks that were skipped or could not run belong in your reply to the user, not
-in the commit.
+Never state that `cargo test`, existing regression tests, or linters pass, and
+do not pad the body with speculation about why a bug went unnoticed until now or
+how hard it was to reproduce. Checks that were skipped or could not run belong
+in your reply to the user, not in the commit.
 
 When the session does not already spell out the motivation, trace the touched
 code, its callers, `git blame`, and the relevant dependencies or specifications
@@ -425,17 +444,44 @@ authorization.
 
 ## Check the claims
 
-Authors misjudge what they have checked, so have the claims in the bodies
-checked by someone who did not write them. Do this once per batch: after the
-last commit and before reporting, or on the draft in message-only mode.
+Authors misjudge what they have checked and read their unstated session context
+into what they wrote, so have the bodies checked by someone who did not write
+them. Do this once per batch: after the last commit and before reporting, or on
+the draft in message-only mode.
 
-### Decide whether a check is needed
+### Read as a cold reader
+
+First read each body from top to bottom as a reader who has only the repository
+and the diff, not this session:
+
+- every step in the causal chain must be on the page, with no jump that relies
+  on an unstated premise from the conversation or a probe run during the
+  session, and no two statements that appear to conflict because the bridge
+  between them was left out;
+- every referent ("that flag", "the mapping", a character or parameter) must be
+  introduced in the body before it is referred back to, using the repository's
+  and specification's own terms directly (never a metaphor from the prompt like
+  "the lock" paired with the identifier, or "the unit file" / "our deployment"
+  for a user's local setup);
+- the literal words of each sentence must say what is true of the code and diff,
+  not a looser approximation that only sounds right when you already know what
+  was meant; and
+- every sentence in the body must use normal indicative prose rather than
+  imperative commands ("Take ...", "Force ...", "Loop over ..."), with no
+  mention of test-suite or linter runs that CI already covers.
+
+Rewrite any sentence that fails this cold-reader check before checking
+individual factual claims.
+
+### Decide whether a factual check is needed
 
 Sort every sentence of every body in the batch.
 
 - **Safe:** what this diff does (even when it says "all" or "only" about the
   diff's own change), output quoted verbatim from this session, a check that ran
-  in this session, something the user said, and engineering judgments, trade-off
+  in this session, the user's stated intent or policy decisions (though code or
+  specification mechanisms the user mentions in passing must still be verified
+  so the body can state how they work), and engineering judgments, trade-off
   evaluations, or design conclusions ("While this is a rare case...", "so for
   these two reasons we opted for...").
 - **Needs checking (factual claims only):**
@@ -464,14 +510,17 @@ a request to commit or to draft a message includes this check. Give it only:
 - the repository path and this batch's commits (`<base>..HEAD`, where `<base>`
   is the parent of the batch's first commit), or in message-only mode the diff
   and the draft;
-- the sentences that need checking, grouped by commit; and
+- the full draft message(s) along with the sentences that need factual checking,
+  grouped by commit; and
 - the task: check the factual claims in each sentence against the source at the
   versions it names (fetch those versions, read lockfiles and pinned inputs,
   search upstream), ignoring engineering judgments and trade-off evaluations,
-  edit nothing, and report each factual claim as supported (citing file and line
-  at a version, or a command and its output), broader than the evidence (with
-  what the evidence does support), contradicted (with the evidence), or not
-  checkable.
+  flag any sentence in the draft that relies on an unstated premise or whose
+  literal wording says something different from what the diff and source show to
+  a cold reader, edit nothing, and report each factual claim as supported
+  (citing file and line at a version, or a command and its output), broader than
+  the evidence (with what the evidence does support), contradicted (with the
+  evidence), or not checkable.
 
 Do not pass on the session's conclusions, your reasoning, or which claims you
 expect to hold: the check is only worth running if it does not start from them.
