@@ -24,7 +24,9 @@ self-contained brief: the goal, what is already known, constraints, and what
 to return. It is also told to split independent questions into separate
 searcher calls and run them in parallel.
 
-`curl`, `wget`, and other shell commands are **not** blocked.
+`curl`, `wget`, and other shell commands are **not** blocked, and are
+encouraged when fetching a few known URLs of clean text or data (`.md`,
+`.json`, raw files) that the main model needs mostly verbatim.
 
 ## Related packages
 
