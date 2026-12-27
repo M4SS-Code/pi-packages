@@ -37,8 +37,8 @@
     ]
   },
   "dependencies": {
-    "turndown": "^7.2.5",
-    "jsdom": "^31.0.1"
+    "jsdom": "^31.3.0",
+    "turndown": "^7.2.5"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "catalog:peer",
@@ -46,12 +46,12 @@
     "typebox": "catalog:peer"
   },
   "devDependencies": {
-    "typescript": "catalog:",
     "@earendil-works/pi-coding-agent": "catalog:",
     "@earendil-works/pi-tui": "catalog:",
-    "@types/turndown": "^5.0.6",
     "@types/jsdom": "^30.0.0",
-    "typebox": "catalog:"
+    "@types/turndown": "^5.0.6",
+    "typebox": "catalog:",
+    "typescript": "catalog:"
   },
   "scripts": {
     "check": "tsc --noEmit",
