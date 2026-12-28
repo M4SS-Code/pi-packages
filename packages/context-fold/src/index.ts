@@ -156,6 +156,7 @@ function register(pi: ExtensionAPI, config: Config) {
     promptGuidelines: [
       "Use fold to collapse earlier messages the current step no longer needs (finished subtasks, exploration, verbose tool output whose result you have already used). Do not fold anything you still rely on.",
       "A fold keeps user and assistant prose verbatim and removes tool calls, results, and thinking. Write the summary about what was removed: which tools ran and why, key outputs, exact error messages, file paths with line numbers, and outcomes. Drop raw logs and repeated reads; for dead ends keep only the lesson. Record only what the folded messages show: no conclusions, plans or guesses they do not contain.",
+      "Keep exact values as they appeared — versions, identifiers, quantities, command lines, error strings — not rounded or paraphrased: the summary is what later turns act on, and a drifted value is work lost silently.",
       "The [mN] tags are references for the fold tool only; never mention them to the user.",
       'If you need the exact content of a fold, call unfold with its id (for example "f3") instead of guessing.',
     ],
