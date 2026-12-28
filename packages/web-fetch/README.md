@@ -7,6 +7,7 @@ caps response size to keep things manageable.
 ## Features
 
 - Fetches any HTTP/HTTPS URL and converts HTML to clean Markdown (JSON is pretty-printed; HTML tables become GFM pipe tables; JSON-LD structured data is preserved as a fenced `json` block at the end, matching Cloudflare's "Markdown for Agents")
+- Converted pages carry their title and publication date in the header (og:title → twitter:title → JSON-LD headline → `<title>` → first `<h1>`; dates from `article:published_time` → JSON-LD `datePublished` → `meta name=date`)
 - Asks for `text/markdown` first, so sites that publish Markdown for agents skip the HTML conversion
 - Blocks private network addresses by hostname (localhost, RFC 1918, link-local, CGNAT, IPv6 ULA); the initial URL and every redirect hop are re-validated — see [Private networks](#private-networks) for scope and the DNS-rebinding limitation
 - Follows instant meta-refresh redirects (the stub pages static site generators emit)

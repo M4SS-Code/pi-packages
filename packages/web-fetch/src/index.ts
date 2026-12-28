@@ -140,6 +140,8 @@ export default function (pi: ExtensionAPI) {
           format: result.format,
           timeoutMs: result.timeoutMs,
           inputTruncated: result.inputTruncated,
+          title: result.title,
+          publishedDate: result.published,
           outputTruncated: page.truncated,
           outputLines: page.totalLines,
           startLine: page.startLine,

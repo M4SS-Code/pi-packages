@@ -5,6 +5,7 @@ import {
   assertPublicTarget,
   charsetFromContentType,
   classifyContentType,
+  extractPageMetadata,
   fencedCodeBlock,
   fetchUrl,
   htmlToMarkdown,
@@ -564,6 +565,121 @@ describe("preprocessHtml + htmlToMarkdown", () => {
         "<tr><td>one<br>two</td><td><p>three</p><p>four</p></td></tr></table>",
     );
     assert.match(markdown, /\| one two \| three four \|/);
+  });
+});
+
+describe("extractPageMetadata", () => {
+  const doc = (html: string) => preprocessHtml(html, "https://example.com/");
+
+  it("prefers og:title and reads article:published_time", () => {
+    const meta = extractPageMetadata(
+      doc(
+        "<head>" +
+          '<meta property="og:title" content="Overview — clean">' +
+          '<meta property="article:published_time" content="2026-11-28T12:00:00Z">' +
+          "<title>Overview | decorated suffix</title>" +
+          "</head><body><h1>Wrong candidate</h1></body>",
+      ),
+    );
+    assert.equal(meta.title, "Overview — clean");
+    assert.equal(meta.published, "2026-11-28T12:00:00Z");
+  });
+
+  it("falls back through twitter:title, JSON-LD, <title>, and h1", () => {
+    assert.equal(
+      extractPageMetadata(doc('<meta name="twitter:title" content="T">')).title,
+      "T",
+    );
+    const ld = extractPageMetadata(
+      doc(
+        '<script type="application/ld+json">' +
+          '{"headline": "From JSON-LD", "datePublished": "2026-08-01"}' +
+          "</script>",
+      ),
+    );
+    assert.equal(ld.title, "From JSON-LD");
+    assert.equal(ld.published, "2026-08-01");
+    assert.equal(
+      extractPageMetadata(doc("<title>Plain</title>")).title,
+      "Plain",
+    );
+    assert.equal(
+      extractPageMetadata(doc("<body><h1>  Only a\nheading  </h1></body>"))
+        .title,
+      "Only a heading",
+    );
+  });
+
+  it("uses meta name=date as the last date resort", () => {
+    const meta = extractPageMetadata(
+      doc('<meta name="date" content="March 1, 2025">'),
+    );
+    assert.equal(meta.published, "March 1, 2025");
+    assert.equal(meta.title, undefined);
+  });
+
+  it("reports nothing for a page that declares nothing", () => {
+    const meta = extractPageMetadata(doc("<p>plain</p>"));
+    assert.deepEqual(meta, { title: undefined, published: undefined });
+  });
+});
+
+describe("fetchUrl page metadata", () => {
+  it("adds Title and Published header lines for converted pages", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      const response = new Response(
+        "<head>" +
+          '<meta property="og:title" content="An article">' +
+          '<meta property="article:published_time" content="2026-11-01">' +
+          "</head><body><p>Body</p></body>",
+        { headers: { "content-type": "text/html; charset=utf-8" } },
+      );
+      Object.defineProperty(response, "url", {
+        value: "https://post.example/x",
+      });
+      return response;
+    }) as typeof fetch;
+    try {
+      const result = await fetchUrl({
+        url: "https://post.example/x",
+        userAgent: "test",
+      });
+      assert.equal(result.title, "An article");
+      assert.equal(result.published, "2026-11-01");
+      assert.match(result.output, /^Title: An article$/m);
+      assert.match(result.output, /^Published: 2026-11-01$/m);
+      assert.ok(
+        result.output.indexOf("Title:") < result.output.indexOf("Body"),
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("omits the header lines when the page declares nothing", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      const response = new Response("<p>anonymous</p>", {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+      Object.defineProperty(response, "url", {
+        value: "https://quiet.example/",
+      });
+      return response;
+    }) as typeof fetch;
+    try {
+      const result = await fetchUrl({
+        url: "https://quiet.example/",
+        userAgent: "test",
+      });
+      assert.equal(result.title, undefined);
+      assert.equal(result.published, undefined);
+      assert.doesNotMatch(result.output, /^Title:/m);
+      assert.doesNotMatch(result.output, /^Published:/m);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });
 

@@ -18,6 +18,8 @@ function fakeResult(output: string): FetchUrlResult {
     timeoutMs: 10_000,
     inputTruncated: false,
     metadataNotes: [],
+    title: undefined,
+    published: undefined,
     output,
   };
 }

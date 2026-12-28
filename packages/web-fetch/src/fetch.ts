@@ -377,6 +377,9 @@ export function preprocessHtml(html: string, baseUrl: string): Document {
     .filter(Boolean);
   if (ldJson.length > 0 && doc.body) {
     const pre = doc.createElement("pre");
+    // Marked so extractPageMetadata can find the preserved payloads without
+    // guessing which fenced block used to be JSON-LD.
+    pre.setAttribute("data-ldjson", "1");
     const code = doc.createElement("code");
     code.className = "language-json";
     code.textContent = ldJson.join("\n");
@@ -543,6 +546,61 @@ export function metaRefreshTarget(html: string): string | undefined {
 }
 
 // ---------------------------------------------------------------------------
+// Page metadata
+// ---------------------------------------------------------------------------
+
+export interface PageMetadata {
+  title?: string;
+  published?: string;
+}
+
+/** A meta tag's content, whitespace-collapsed, or undefined when empty. */
+function metaContent(doc: Document, selector: string): string | undefined {
+  const content = doc
+    .querySelector(selector)
+    ?.getAttribute("content")
+    ?.replace(/\s+/g, " ")
+    .trim();
+  return content || undefined;
+}
+
+/** An element's text, whitespace-collapsed, or undefined when empty. */
+function cleanText(el: Element | null): string | undefined {
+  const text = el?.textContent?.replace(/\s+/g, " ").trim();
+  return text || undefined;
+}
+
+/** First non-empty string value of `key` in the preserved JSON-LD payloads. */
+function ldJsonValue(doc: Document, key: string): string | undefined {
+  const payloads = doc.querySelector("pre[data-ldjson]")?.textContent ?? "";
+  const re = new RegExp(`"${key}"\\s*:\\s*"([^"\\\\]+)"`);
+  return re.exec(payloads)?.[1];
+}
+
+/**
+ * The page's title and publication date, for the header block of a fetched
+ * page. Dedicated metadata wins first — og:title and twitter:title are
+ * written to stand alone — because the <title> element often carries site
+ * decoration and a first <h1> can be a section heading rather than the
+ * page's name. Dates: article:published_time, JSON-LD datePublished, then
+ * meta name=date.
+ */
+export function extractPageMetadata(doc: Document): PageMetadata {
+  return {
+    title:
+      metaContent(doc, 'meta[property="og:title"]') ??
+      metaContent(doc, 'meta[name="twitter:title"]') ??
+      ldJsonValue(doc, "headline") ??
+      cleanText(doc.querySelector("title")) ??
+      cleanText(doc.querySelector("h1")),
+    published:
+      metaContent(doc, 'meta[property="article:published_time"]') ??
+      ldJsonValue(doc, "datePublished") ??
+      metaContent(doc, 'meta[name="date"]'),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Fetch types
 // ---------------------------------------------------------------------------
 
@@ -570,6 +628,10 @@ export interface FetchUrlResult {
   timeoutMs: number;
   inputTruncated: boolean;
   metadataNotes: string[];
+  /** The page's title, when the fetched content was HTML. */
+  title: string | undefined;
+  /** The page's publication date (ISO or page-formatted), when declared. */
+  published: string | undefined;
   output: string;
 }
 
@@ -734,6 +796,8 @@ export async function fetchUrl(
   // when the server returns a JSON content-type, the tool auto-detects and
   // pretty-prints the JSON, overriding the user's requested format.
   let resolvedFormat: "json" | "markdown" | "html" = format;
+  // Title and publication date of an HTML page, read while the DOM is live.
+  let pageMetadata: PageMetadata | undefined;
 
   if (isJson) {
     resolvedFormat = "json";
@@ -745,7 +809,9 @@ export async function fetchUrl(
       );
     }
   } else if (isHtml && format === "markdown") {
-    output = htmlToMarkdown(preprocessHtml(raw, response.url));
+    const doc = preprocessHtml(raw, response.url);
+    pageMetadata = extractPageMetadata(doc);
+    output = htmlToMarkdown(doc);
   }
 
   const headerLines = [`Requested URL: ${parsedUrl.toString()}`];
@@ -757,6 +823,12 @@ export async function fetchUrl(
     `Status: ${status}`,
     `Content-Type: ${contentType || "(unknown)"}`,
   );
+  if (pageMetadata?.title) {
+    headerLines.push(`Title: ${pageMetadata.title}`);
+  }
+  if (pageMetadata?.published) {
+    headerLines.push(`Published: ${pageMetadata.published}`);
+  }
   if (inputTruncated) {
     headerLines.push(
       `Input truncated before conversion at ${formatSize(MAX_RESPONSE_BYTES)}`,
@@ -777,6 +849,8 @@ export async function fetchUrl(
     timeoutMs: effectiveTimeoutMs,
     inputTruncated,
     metadataNotes,
+    title: pageMetadata?.title,
+    published: pageMetadata?.published,
     output,
   };
 }
