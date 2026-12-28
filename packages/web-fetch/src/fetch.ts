@@ -228,6 +228,113 @@ export function inlineCodeSpan(text: string): string {
   return `${fence}${padding}${text}${padding}${fence}`;
 }
 
+const TABLE_BLOCK_TAGS = new Set([
+  "P",
+  "DIV",
+  "LI",
+  "TR",
+  "UL",
+  "OL",
+  "TABLE",
+  "BLOCKQUOTE",
+  "SECTION",
+  "ARTICLE",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+]);
+
+/** Flatten a cell's DOM to text, keeping <br> and block boundaries as spaces. */
+function flattenedCellText(node: Node): string {
+  if (node.nodeType === 3) return node.textContent ?? "";
+  if (node.nodeType !== 1) return "";
+  const element = node as Element;
+  if (element.tagName === "BR") return " ";
+  const inner = Array.from(element.childNodes).map(flattenedCellText).join("");
+  return TABLE_BLOCK_TAGS.has(element.tagName) ? `${inner} ` : inner;
+}
+
+/**
+ * Render an HTML table as a GFM pipe table. Default Turndown flattens tables
+ * into run-together text, losing row and column boundaries. Cells are
+ * flattened to single-line text: <br> and block boundaries become spaces,
+ * pipes are escaped, and colspan/rowspan cells are padded with empty cells so
+ * later column positions stay aligned. GFM tables cannot express rich inline
+ * content or merged cells; nested tables degrade to their text.
+ *
+ * MDBench v2 (expand.ai, Dec 2026) measures the broader problem for visual
+ * tables built without <table> markup: commercial fetch APIs score 22.9-45.7%
+ * against 94.3% for vision-on-screenshot, and preserving 2D spatial layout
+ * without screenshot tokens remains open.
+ */
+export function tableToMarkdown(table: HTMLTableElement): string {
+  // jsdom's HTMLCollection is array-like but its typing exposes possibly
+  // undefined elements; Array.from over an ArrayLike view keeps both honest.
+  const rows = Array.from(table.rows as ArrayLike<HTMLTableRowElement>);
+  if (rows.length === 0) return "";
+
+  // A cell with rowspan occupies its column in later rows too. Track the last
+  // row index each column is occupied through, and emit empty cells there so a
+  // later row's next cell stays in its own column instead of shifting left.
+  const occupiedUntil: number[] = [];
+  const grid = rows.map((row, rowIndex) => {
+    const cells: string[] = [];
+    let col = 0;
+    const fillOccupied = () => {
+      while ((occupiedUntil[col] ?? -1) >= rowIndex) {
+        cells[col] = "";
+        col++;
+      }
+    };
+    for (const cell of Array.from(
+      row.cells as ArrayLike<HTMLTableCellElement>,
+    )) {
+      fillOccupied();
+      const text = flattenedCellText(cell)
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/\|/g, "\\|");
+      const colSpan = Math.max(1, cell.colSpan);
+      const rowSpan = Math.max(1, cell.rowSpan);
+      for (let i = 0; i < colSpan; i++) {
+        cells[col] = i === 0 ? text : "";
+        if (rowSpan > 1) occupiedUntil[col] = rowIndex + rowSpan - 1;
+        col++;
+      }
+    }
+    fillOccupied(); // trailing columns still occupied by an earlier rowspan
+    return cells;
+  });
+
+  const theadRows = rows.flatMap((r, i) =>
+    r.parentElement?.tagName === "THEAD" ? [i] : [],
+  );
+  const headerIndices = theadRows.length ? theadRows : [0];
+  const headerRows = headerIndices.map((i) => grid[i]!);
+  const bodyRows = grid.filter((_, i) => !headerIndices.includes(i));
+  const columns = Math.max(
+    1,
+    ...headerRows.map((r) => r.length),
+    ...bodyRows.map((r) => r.length),
+  );
+
+  const line = (cells: string[]) => {
+    const padded = cells.slice(0, columns);
+    while (padded.length < columns) padded.push("");
+    return `| ${padded.join(" | ")} |`;
+  };
+
+  const lines = [
+    line(headerRows.flat()),
+    `| ${Array(columns).fill("---").join(" | ")} |`,
+  ];
+  for (const row of bodyRows) lines.push(line(row));
+  return lines.join("\n");
+}
+
 // ---------------------------------------------------------------------------
 // DOM manipulation
 // ---------------------------------------------------------------------------
@@ -336,6 +443,14 @@ function getTurndownService(): TurndownService {
       replacement: (_content, node) => {
         const text = (node as HTMLElement).textContent ?? "";
         return inlineCodeSpan(text);
+      },
+    });
+
+    turndownService.addRule("preserveTable", {
+      filter: (node) => node.nodeName === "TABLE",
+      replacement: (_content, node) => {
+        const rendered = tableToMarkdown(node as HTMLTableElement);
+        return rendered ? `\n\n${rendered}\n\n` : "";
       },
     });
   }

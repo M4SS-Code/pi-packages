@@ -495,6 +495,58 @@ describe("preprocessHtml + htmlToMarkdown", () => {
     );
     assert.match(htmlToMarkdown(doc), /```rust\nfn main\(\) \{\}\n```/);
   });
+
+  it("renders tables as GFM pipe tables", () => {
+    const markdown = htmlToMarkdown(
+      "<table><thead><tr><th>Cmd</th><th>Use</th></tr></thead>" +
+        "<tbody><tr><td>pdftotext</td><td>PDFs</td></tr>" +
+        "<tr><td>sqlite3</td><td>databases</td></tr></tbody></table>",
+    );
+    const lines = markdown.split("\n").filter((l) => l.startsWith("|"));
+    assert.deepEqual(lines, [
+      "| Cmd | Use |",
+      "| --- | --- |",
+      "| pdftotext | PDFs |",
+      "| sqlite3 | databases |",
+    ]);
+  });
+
+  it("uses the first row as header for headerless tables", () => {
+    const markdown = htmlToMarkdown(
+      "<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>",
+    );
+    assert.match(markdown, /\| a \| b \|/);
+    assert.match(markdown, /\| --- \| --- \|/);
+    assert.match(markdown, /\| c \| d \|/);
+  });
+
+  it("pads colspan cells and escapes pipes in cells", () => {
+    const markdown = htmlToMarkdown(
+      "<table><tr><th>a</th><th>b</th></tr>" +
+        '<tr><td colspan="2">x | y</td></tr></table>',
+    );
+    assert.match(markdown, /\| x \\| y \|  \|/);
+  });
+
+  it("pads rowspan cells so later rows keep their columns", () => {
+    const markdown = htmlToMarkdown(
+      "<table><tr><th>a</th><th>b</th></tr>" +
+        '<tr><td rowspan="2">x</td><td>y</td></tr>' +
+        "<tr><td>z</td></tr></table>",
+    );
+    assert.deepEqual(
+      markdown.split("\n").filter((l) => l.startsWith("|")),
+      ["| a | b |", "| --- | --- |", "| x | y |", "|  | z |"],
+    );
+  });
+
+  it("separates <br> and block boundaries with spaces in cells", () => {
+    const markdown = htmlToMarkdown(
+      "<table><tr><th>a</th><th>b</th></tr>" +
+        "<tr><td>one<br>two</td><td><p>three</p><p>four</p></td></tr></table>",
+    );
+    assert.match(markdown, /\| one two \| three four \|/);
+  });
 });
 
 describe("markdown negotiation", () => {
