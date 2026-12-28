@@ -15,8 +15,8 @@ export const USER_AGENT = `${packageJson.name.replace(/^@/, "").replace(/\//g, "
 /** Default fetch timeout in milliseconds. */
 export const DEFAULT_FETCH_TIMEOUT_MS = 10_000;
 
-/** Max bytes of llms.txt content to download and keep. */
-export const MAX_CONTENT_BYTES = 40 * 1024;
+/** Max bytes of llms.txt content to download and keep. Matches web-fetch's response cap. */
+export const MAX_CONTENT_BYTES = 5 * 1024 * 1024;
 
 // ---------------------------------------------------------------------------
 // Bounded body reader

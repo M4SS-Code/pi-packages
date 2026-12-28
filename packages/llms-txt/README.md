@@ -9,7 +9,7 @@ lookups are cheap.
 ## Notes
 
 - Cache-first with 24h TTL for hits; misses (404/410/SPA catch-alls) cached for 7 days.
-- Downloaded bodies capped at 40 KB; larger files are truncated with a note.
+- Downloaded bodies capped at 5MB; long files are paged line-by-line — each truncated result names the `offset` that returns the next part, so a model without file access (such as the search-delegator searcher) can read to the end.
 - Cached files live in `~/.pi/agent/llms-txt-cache/`.
 
 ## Install
@@ -23,6 +23,7 @@ pi install npm:@m4ss/pi-llms-txt
 ```
 llms_txt("www.postgresql.org")
 llms_txt("redis.io", forceRefresh=true)
+llms_txt("docs.example.com", offset=2001)
 ```
 
 ## Commands

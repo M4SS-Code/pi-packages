@@ -59,12 +59,19 @@ LLMS=packages/llms-txt/src/utils.ts
 STAAN=packages/staan-search/src/utils.ts
 WEB=packages/web-fetch/src/utils.ts
 DELEGATOR=packages/search-delegator/src/utils.ts
+WEB_PAGE=packages/web-fetch/src/page.ts
+LLMS_PAGE=packages/llms-txt/src/page.ts
 
 check_block readBodyBounded '^export async function readBodyBounded' "$LLMS" "$STAAN"
 check_block timeoutSignal '^export function timeoutSignal' "$LLMS" "$STAAN" "$WEB"
 check_block atomicFileWrite '^export function atomicFileWrite' "$LLMS" "$DELEGATOR"
 check_block compactText '^export function compactText' "$STAAN" "$WEB"
 check_block stringEnum '^export function stringEnum' "$STAAN" "$WEB"
+check_block Page '^export interface Page' "$WEB_PAGE" "$LLMS_PAGE"
+check_line LONG_LINE_PIECE_BYTES '^const LONG_LINE_PIECE_BYTES' "$WEB_PAGE" "$LLMS_PAGE"
+check_block splitLongLine '^function splitLongLine' "$WEB_PAGE" "$LLMS_PAGE"
+check_block pageLines '^function pageLines' "$WEB_PAGE" "$LLMS_PAGE"
+check_block paginate '^export function paginate' "$WEB_PAGE" "$LLMS_PAGE"
 check_line USER_AGENT '^export const USER_AGENT' "$LLMS" "$STAAN" "$WEB"
 
 # Every package ships the same MIT license; npm strips symlinks from tarballs,

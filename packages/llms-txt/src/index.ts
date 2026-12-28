@@ -11,12 +11,7 @@
 
 import { Text } from "@earendil-works/pi-tui";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import {
-  DEFAULT_MAX_LINES,
-  formatSize,
-  keyHint,
-  truncateHead,
-} from "@earendil-works/pi-coding-agent";
+import { DEFAULT_MAX_LINES, keyHint } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import {
   type CacheEntry,
@@ -37,20 +32,29 @@ import {
   readBodyBounded,
   timeoutSignal,
 } from "./utils";
+import { presentPage } from "./present";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-interface LlmsTxtDetails {
+export interface LlmsTxtDetails {
   hit: boolean;
   status: number;
-  /** The displayed content was cut by the line/byte display limits. */
+  /** More lines follow: the result named the offset that returns the next part. */
   truncated: boolean;
   /** The domain responded but does not serve llms.txt (404/410 or an HTML page). */
   miss: boolean;
   /** The content was cut at the download byte cap (and cached that way). */
   downloadTruncated: boolean;
+  /** 1-based first line shown. */
+  startLine: number;
+  /** 1-based last line shown. */
+  endLine: number;
+  /** Lines in the whole content. */
+  totalLines: number;
+  /** Offset that returns the next page, or undefined on the last page. */
+  nextOffset: number | undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -58,31 +62,48 @@ interface LlmsTxtDetails {
 // ---------------------------------------------------------------------------
 
 /**
- * Truncate content for display and append notes after truncation so they can
- * never be cut off: a pointer to the cached file when the display limits cut
- * the output, and an incompleteness note when the download cap was hit.
+ * Build the tool result text for a page of content: paged output with notes
+ * appended after truncation so they can never be cut off.
  */
-function presentContent(
+function present(
   content: string,
+  offset: number,
   downloadTruncated: boolean,
   cachePath: string,
-): { text: string; displayTruncated: boolean } {
-  const truncation = truncateHead(content);
-  const notes: string[] = [];
-  if (truncation.truncated) {
-    notes.push(
-      `[Output truncated: showing ${truncation.outputLines} of ${truncation.totalLines} lines; full content cached at ${cachePath}]`,
-    );
+  details: LlmsTxtDetails,
+): string {
+  const presented = presentPage(content, offset, downloadTruncated, cachePath);
+  details.truncated = presented.page.truncated;
+  details.startLine = presented.page.startLine;
+  details.endLine = presented.page.endLine;
+  details.totalLines = presented.page.totalLines;
+  details.nextOffset = presented.page.nextOffset;
+  return presented.text;
+}
+
+/** Build the text rendered for a tool result from its details. */
+export function renderResultText(
+  content: string,
+  details: LlmsTxtDetails,
+  expanded: boolean,
+): string {
+  const lines = content.split("\n");
+  let display = content;
+
+  if (details.truncated && !expanded) {
+    const shown = Math.min(lines.length, DEFAULT_MAX_LINES);
+    display = `${lines.slice(0, shown).join("\n")}\n… ${lines.length - shown} more lines (use ${keyHint("app.tools.expand", "toggle")} or run /llmstxt for details)`;
   }
-  if (downloadTruncated) {
-    notes.push(
-      `[Note: llms.txt exceeds the ${formatSize(MAX_CONTENT_BYTES)} download cap; content is incomplete.]`,
-    );
-  }
-  const text = notes.length
-    ? `${truncation.content}\n\n${notes.join("\n")}`
-    : truncation.content;
-  return { text, displayTruncated: truncation.truncated };
+
+  const note =
+    isMissStatus(details.status) || details.miss
+      ? "Note: this domain does not publish llms.txt"
+      : details.downloadTruncated
+        ? "Note: llms.txt exceeds the download cap; content is incomplete"
+        : details.truncated
+          ? `Lines ${details.startLine}-${details.endLine} — more parts follow (offset=${details.nextOffset})`
+          : undefined;
+  return `${display}${note !== undefined ? "\n\n" + note : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -96,6 +117,13 @@ const LlmsTxtParams = Type.Object({
   forceRefresh: Type.Optional(
     Type.Boolean({
       description: "Bypass cache and re-fetch. Default: false",
+    }),
+  ),
+  offset: Type.Optional(
+    Type.Integer({
+      minimum: 1,
+      description:
+        "1-based line to start from. Use the offset a truncated result gives to read the next part. Default: 1",
     }),
   ),
 });
@@ -123,7 +151,7 @@ export default function (pi: ExtensionAPI) {
 
     // Execute
     async execute(_id, params, signal) {
-      const { domain, forceRefresh } = params;
+      const { domain, forceRefresh, offset = 1 } = params;
       const extractedDomain = extractDomain(domain);
       const details: LlmsTxtDetails = {
         hit: false,
@@ -131,6 +159,10 @@ export default function (pi: ExtensionAPI) {
         truncated: false,
         miss: false,
         downloadTruncated: false,
+        startLine: 1,
+        endLine: 1,
+        totalLines: 0,
+        nextOffset: undefined,
       };
 
       if (!forceRefresh) {
@@ -140,14 +172,15 @@ export default function (pi: ExtensionAPI) {
           details.status = cached.status;
           details.miss = isMissStatus(cached.status) || cached.miss === true;
           details.downloadTruncated = cached.truncated === true;
-          const presented = presentContent(
+          const text = present(
             cached.content,
+            offset,
             details.downloadTruncated,
             cacheKey(extractedDomain),
+            details,
           );
-          details.truncated = presented.displayTruncated;
           return {
-            content: [{ type: "text", text: presented.text }],
+            content: [{ type: "text", text }],
             details,
           };
         }
@@ -277,24 +310,28 @@ export default function (pi: ExtensionAPI) {
       details.miss = isMissStatus(status) || miss;
       details.downloadTruncated = downloadTruncated;
 
-      const presented = presentContent(
+      const text = present(
         content,
+        offset,
         downloadTruncated,
         cacheKey(extractedDomain),
+        details,
       );
-      details.truncated = presented.displayTruncated;
 
       return {
-        content: [{ type: "text", text: presented.text }],
+        content: [{ type: "text", text }],
         details,
       };
     },
 
-    // Render
+    // Render call
     renderCall(args) {
-      const text = args.forceRefresh
+      let text = args.forceRefresh
         ? `llms_txt: ${args.domain} (force refresh)`
         : `llms_txt: ${args.domain}`;
+      if (args.offset !== undefined && args.offset > 1) {
+        text += ` from line ${args.offset}`;
+      }
       return new Text(text, 0, 0);
     },
 
@@ -302,29 +339,8 @@ export default function (pi: ExtensionAPI) {
     renderResult(result, { expanded }) {
       const textPart = result.content?.[0];
       if (!textPart || textPart.type !== "text") return new Text("", 0, 0);
-
-      const content = textPart.text;
       const details = result.details as LlmsTxtDetails;
-
-      const lines = content.split("\n");
-      let display = content;
-
-      if (details.truncated && !expanded) {
-        const shown = Math.min(lines.length, DEFAULT_MAX_LINES);
-        display = `${lines.slice(0, shown).join("\n")}\n… ${lines.length - shown} more lines (use ${keyHint("app.tools.expand", "toggle")} or run /llmstxt for details)`;
-      }
-
-      const note =
-        isMissStatus(details.status) || details.miss
-          ? "Note: this domain does not publish llms.txt"
-          : details.downloadTruncated
-            ? "Note: llms.txt exceeds the download cap; content is incomplete"
-            : undefined;
-      return new Text(
-        `${display}${note !== undefined ? "\n\n" + note : ""}`,
-        0,
-        0,
-      );
+      return new Text(renderResultText(textPart.text, details, expanded), 0, 0);
     },
   });
 
