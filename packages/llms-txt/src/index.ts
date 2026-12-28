@@ -32,7 +32,7 @@ import {
   readBodyBounded,
   timeoutSignal,
 } from "./utils";
-import { presentPage } from "./present";
+import { presentPage, resolveLinks } from "./present";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -63,7 +63,9 @@ export interface LlmsTxtDetails {
 
 /**
  * Build the tool result text for a page of content: paged output with notes
- * appended after truncation so they can never be cut off.
+ * appended after truncation so they can never be cut off. Relative links are
+ * resolved against `fileUrl` (or the file's own `Base URL:` line) so the
+ * model can fetch them as they stand.
  */
 function present(
   content: string,
@@ -71,8 +73,10 @@ function present(
   downloadTruncated: boolean,
   cachePath: string,
   details: LlmsTxtDetails,
+  fileUrl: string,
 ): string {
-  const presented = presentPage(content, offset, downloadTruncated, cachePath);
+  const resolved = resolveLinks(content, fileUrl);
+  const presented = presentPage(resolved, offset, downloadTruncated, cachePath);
   details.truncated = presented.page.truncated;
   details.startLine = presented.page.startLine;
   details.endLine = presented.page.endLine;
@@ -178,6 +182,10 @@ export default function (pi: ExtensionAPI) {
             details.downloadTruncated,
             cacheKey(extractedDomain),
             details,
+            // The content was served from the requested domain; the www↔bare
+            // redirect the fetcher follows never changes the path, so the
+            // requested URL is the resolution base for its relative links.
+            `https://${extractedDomain}/llms.txt`,
           );
           return {
             content: [{ type: "text", text }],
@@ -316,6 +324,7 @@ export default function (pi: ExtensionAPI) {
         downloadTruncated,
         cacheKey(extractedDomain),
         details,
+        `https://${extractedDomain}/llms.txt`,
       );
 
       return {

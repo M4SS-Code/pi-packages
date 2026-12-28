@@ -10,6 +10,7 @@ lookups are cheap.
 
 - Cache-first with 24h TTL for hits; misses (404/410/SPA catch-alls) cached for 7 days.
 - Downloaded bodies capped at 5MB; long files are paged line-by-line — each truncated result names the `offset` that returns the next part, so a model without file access (such as the search-delegator searcher) can read to the end.
+- Relative links in the returned content are rewritten to absolute ones, resolved against the file's `Base URL:` line (llms.txt v2.1) or the URL the file was fetched from, so the model can fetch them as they stand.
 - Cached files live in `~/.pi/agent/llms-txt-cache/`.
 
 ## Install
