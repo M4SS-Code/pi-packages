@@ -364,6 +364,26 @@ export function preprocessHtml(html: string, baseUrl: string): Document {
     /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(u) || u.startsWith("#");
   const toAbs = (u: string) => (isAbs(u) ? u : new URL(u, base).toString());
 
+  // Keep JSON-LD structured data: it is machine-readable metadata an agent
+  // cannot recover once the script tags are stripped. Mirrors Cloudflare's
+  // "Markdown for Agents" convention of preserving it as a fenced json code
+  // block — appended after the page content, all payloads in one block.
+  const ldJson = Array.from(
+    doc.querySelectorAll<HTMLScriptElement>(
+      'script[type^="application/ld+json"]',
+    ),
+  )
+    .map((s) => (s.textContent ?? "").trim())
+    .filter(Boolean);
+  if (ldJson.length > 0 && doc.body) {
+    const pre = doc.createElement("pre");
+    const code = doc.createElement("code");
+    code.className = "language-json";
+    code.textContent = ldJson.join("\n");
+    pre.appendChild(code);
+    doc.body.appendChild(pre);
+  }
+
   // Strip non-content elements before href rewriting
   doc
     .querySelectorAll("script, style, noscript, template")

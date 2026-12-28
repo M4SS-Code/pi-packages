@@ -496,6 +496,24 @@ describe("preprocessHtml + htmlToMarkdown", () => {
     assert.match(htmlToMarkdown(doc), /```rust\nfn main\(\) \{\}\n```/);
   });
 
+  it("preserves JSON-LD structured data as a fenced json block", () => {
+    const markdown = htmlToMarkdown(
+      preprocessHtml(
+        [
+          "<p>content</p>",
+          '<script type="application/ld+json">{"a":1}</script>',
+          '<script type="application/ld+json">{"b":2}</script>',
+          "<script>notStructured()</script>",
+        ].join(""),
+        "https://example.com/",
+      ),
+    );
+    assert.match(markdown, /```json\n\{"a":1\}\n\{"b":2\}\n```/);
+    assert.doesNotMatch(markdown, /notStructured/);
+    // Content comes first; the structured data block is appended at the end
+    assert.ok(markdown.indexOf("content") < markdown.indexOf("```json"));
+  });
+
   it("renders tables as GFM pipe tables", () => {
     const markdown = htmlToMarkdown(
       "<table><thead><tr><th>Cmd</th><th>Use</th></tr></thead>" +
