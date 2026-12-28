@@ -94,6 +94,8 @@ function renderTemplate(config: Config): string {
     "**Evidence**: one bullet per key claim: the claim, the source URL, and a short verbatim quote from the fetched page that supports it.",
     "",
     "**Gaps**: what you looked for and could not find, or where sources disagree. Write `none` if there are none.",
+    "",
+    "**Obstacles**: what blocked you and how you worked around it — dead ends, paywalled or blocked sources, tools that failed. Write `none` if there were none.",
   ].join("\n");
 
   return `${front.join("\n")}${body}\n`;

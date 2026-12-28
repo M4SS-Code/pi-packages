@@ -5,8 +5,8 @@ We designed this to keep your main model's context clean. The extension removes
 delegate web research to a focused **searcher** subagent instead.
 
 The searcher runs headless, does the web work, and returns a compact answer in
-three sections: **Answer**, **Evidence** (each key claim with its source URL and a
-short quote, so the main model can check it), and **Gaps**. This keeps the main
+four sections: **Answer**, **Evidence** (each key claim with its source URL and a
+short quote, so the main model can check it), **Gaps**, and **Obstacles**. This keeps the main
 context uncluttered. This also lets you run the
 searcher on a cheaper model.
 

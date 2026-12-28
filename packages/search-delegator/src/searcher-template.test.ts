@@ -46,7 +46,7 @@ describe("syncSearcherTemplate", () => {
     assert.match(content, /^inheritSkills: false$/m);
   });
 
-  it("asks for the Answer / Evidence / Gaps output contract", () => {
+  it("asks for the Answer / Evidence / Gaps / Obstacles output contract", () => {
     const config = { ...DEFAULT_CONFIG };
     syncSearcherTemplate(config);
     const content = readFileSync(
@@ -55,7 +55,7 @@ describe("syncSearcherTemplate", () => {
     );
     assert.match(
       content,
-      /\*\*Answer\*\*[\s\S]*\*\*Evidence\*\*[\s\S]*\*\*Gaps\*\*/,
+      /\*\*Answer\*\*[\s\S]*\*\*Evidence\*\*[\s\S]*\*\*Gaps\*\*[\s\S]*\*\*Obstacles\*\*/,
     );
   });
 
