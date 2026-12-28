@@ -17,7 +17,7 @@ import { type Signature, isBinaryFile, isDirectory } from "./detector";
 
 function binaryHint(result: Signature | "binary", rawPath: string): string {
   if (result === "binary") {
-    return `Cannot read binary file: "${rawPath}". This file appears to be binary data — try a hex viewer, a format-specific tool, or check the file type with the file command. If it is UTF-16 text, convert it first: \`iconv -f UTF-16 -t UTF-8 <file>\`.`;
+    return `Cannot read binary file: "${rawPath}". This file appears to be binary data — extract readable text with \`strings <file>\`, search it with \`grep -a <pattern> <file>\`, or check the file type with \`file <file>\` and use a format-specific tool. If it is UTF-16 text, convert it first: \`iconv -f UTF-16 -t UTF-8 <file>\`.`;
   }
   return `Cannot read binary file (${result.name}): "${rawPath}". ${result.hint}`;
 }
