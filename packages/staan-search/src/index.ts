@@ -59,6 +59,11 @@ function safeFileId(toolCallId: string): string {
   return toolCallId.replace(/[^\w.-]/g, "_");
 }
 
+/** Result text for a search that returned nothing, with concrete retries. */
+export function emptyResultMessage(query: string): string {
+  return `No results returned for ${JSON.stringify(query)}. Next step: retry once with broader terms — drop site:/-domain filters, shorten the query to its key nouns, or try another market.`;
+}
+
 // Semantic enrichment for web results. Fixed rather than exposed as
 // parameters: models rarely tune these well, and every optional knob is one
 // more thing a smaller model can fill in wrongly.
@@ -102,6 +107,7 @@ export default function (pi: ExtensionAPI) {
       "Narrow results with site:domain or -domain in the query, e.g. to an official docs site or registry.",
       "Treat snippets as pointers, not proof: verify claims against the enriched chunks or a web_fetch before relying on them.",
       "Use search to discover unknowns or disambiguate colliding names (e.g. bare package names).",
+      "On no results, retry once with broader terms (drop site:/-domain filters, shorten the query, try another market) before concluding the page does not exist.",
     ],
 
     parameters: SearchParams,
@@ -181,7 +187,7 @@ export default function (pi: ExtensionAPI) {
 
       let content = lines.join("\n").trim();
       if (!content) {
-        content = `No results returned for ${JSON.stringify(q)}.`;
+        content = emptyResultMessage(q);
       }
 
       if (hygieneNotes.length) {

@@ -85,6 +85,7 @@ function renderTemplate(config: Config): string {
     "## Rules",
     "- Prefer official docs, registries, and primary sources.",
     "- If you cannot find something, state what you tried.",
+    "- On empty or useless results, retry once with broader terms, then report it under Gaps; never fill the silence from memory.",
     "",
     "## Output",
     "Use exactly these sections:",
