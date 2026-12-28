@@ -86,6 +86,8 @@ function renderTemplate(config: Config): string {
     "- Prefer official docs, registries, and primary sources.",
     "- If you cannot find something, state what you tried.",
     "- On empty or useless results, retry once with broader terms, then report it under Gaps; never fill the silence from memory.",
+    "- Snippets are pointers, not proof: fetch the page itself (web_fetch) before relying on a claim, and quote from the fetched page, never from a snippet.",
+    "- Judge sources: prefer the original over an aggregator, and read marketing language, nameless passive-voice sourcing, and speculation as weakness. Where sources you trust disagree, report both sides under Gaps.",
     "",
     "## Output",
     "Use exactly these sections:",
