@@ -503,7 +503,7 @@ describe("resolveRange", () => {
 });
 
 describe("planFold", () => {
-  it("keeps the request, puts the summary on the first reply, and omits the rest", () => {
+  it("keeps prose verbatim, summarizes the tool activity, and omits results", () => {
     const { plan, branch } = fold(
       conversation(),
       5,
@@ -511,31 +511,44 @@ describe("planFold", () => {
       "task two: answer is 42",
     );
     assert.equal(plan.record.id, "f1");
-    // m5 itself is not edited: m6 gets the summary, m7 and m8 are hidden.
+    // m5 (user) and m8 (pure-prose reply) stay untouched: m6 carries the
+    // summary, m7 (the tool result) is omitted.
     assert.deepEqual(
       plan.edits.map((e) => e.targetId),
       plan.record.entryIds,
     );
-    assert.equal(plan.edits.length, 3);
-    const summary = plan.edits[0]!.replacement;
-    assert.ok(summary && typeof summary.content === "string");
-    assert.match(
-      summary.content as string,
-      /^\[fold f1: m5 to m8, the 3 messages after m5/,
+    assert.equal(plan.edits.length, 2);
+    const omit = plan.edits.find((e) => e.replacement === null);
+    const carrier = plan.edits.find(
+      (e) =>
+        e.replacement !== null && typeof e.replacement.content === "string",
     );
-    assert.ok(plan.edits.slice(1).every((e) => e.replacement === null));
+    assert.ok(omit && carrier, "one omission and one string replacement");
+    const summary = carrier!.replacement as { content: string };
+    assert.match(
+      summary.content,
+      /^\[fold f1: m5 to m8 — tool calls, their results, and thinking removed/,
+    );
+    assert.match(summary.content, /answer is 42/);
     assert.ok(Object.values(plan.record.prev).every((p) => p === "none"));
 
     const after = index(branch);
     assert.deepEqual(
       after.visible.map((v) => v.ref),
-      [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16],
+      [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16],
     );
     const request = after.visible.find((v) => v.ref === 5)!;
     assert.equal(
       (request.messages[0] as { content: unknown }).content,
       "task two",
       "the user message stays verbatim",
+    );
+    const kept = after.visible.find((v) => v.ref === 8)!;
+    const keptText = (kept.messages[0] as { content: unknown }).content;
+    assert.deepEqual(
+      Array.isArray(keptText) ? keptText : [{ type: "text", text: keptText }],
+      [{ type: "text", text: "task two done" }],
+      "assistant prose stays verbatim",
     );
     const reply = after.visible.find((v) => v.ref === 6)!;
     assert.equal(reply.role, "assistant", "the summary is the model's own");
@@ -544,6 +557,49 @@ describe("planFold", () => {
       /answer is 42/,
     );
     assert.ok(after.activeFolds.has("f1"));
+  });
+
+  it("placeholders replies that had only tool calls, keeping the carrier's text", () => {
+    const branch = [
+      user("start"), // m1
+      call("c1"), // m2
+      result("c1"), // m3
+      reply("task one done"), // m4
+      user("task two"), // m5
+      reply("halfway through"), // m6: carries the summary
+      call("c2"), // m7: no prose — placeholder
+      result("c2"), // m8
+      user("latest"), // m9
+      reply("on it"), // m10
+      user("more"), // m11
+      reply("again"), // m12
+    ];
+    const { plan, branch: applied } = fold(branch, 5, 8, "lookup c2 done");
+    const placeholder = plan.edits.find(
+      (e) =>
+        e.replacement !== null &&
+        typeof e.replacement.content === "string" &&
+        (e.replacement.content as string).startsWith("[fold f1: ran "),
+    );
+    assert.ok(placeholder, "the call-only reply becomes a placeholder");
+    assert.match(
+      (placeholder!.replacement as { content: string }).content,
+      /^\[fold f1: ran lookup — output removed; unfold\("f1"\) to restore\]$/,
+    );
+    const carrier = plan.edits.find(
+      (e) => e.targetId === plan.record.summaryId,
+    )!;
+    assert.match(
+      (carrier.replacement as { content: string }).content,
+      /Retained verbatim[\s\S]*halfway through/,
+      "the carrier's own text is kept inside the replacement",
+    );
+    const after = index(applied);
+    assert.deepEqual(
+      after.visible.map((v) => v.ref),
+      [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12],
+      "the tool result is hidden; everything else stays",
+    );
   });
 
   it("needs an assistant reply to hold the summary", () => {
@@ -569,36 +625,67 @@ describe("planFold", () => {
     if (typeof range === "string") throw new Error(range);
     assert.match(
       String(planFold(idx, range, "y".repeat(20_000))),
-      /not smaller/,
+      /save nothing/,
+    );
+  });
+
+  it("leaves aborted replies untouched and out of the post-fold cost", () => {
+    const abortedEntry = aborted("partial");
+    const branch = [
+      ...conversation().slice(0, 4),
+      user("task two"), // m5
+      abortedEntry, // m6
+      call("c2"), // m7
+      result("c2"), // m8
+      reply("task two done"), // m9
+      ...tail(), // m10..m13
+    ];
+    const { plan } = fold(branch, 5, 9, "task two summary");
+    assert.equal(plan.record.summaryId, index(branch).byRef.get(7)!.entryId);
+    assert.ok(
+      !plan.record.entryIds.includes(abortedEntry.id),
+      "the aborted reply is not edited",
+    );
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(plan.record.prev, abortedEntry.id),
+      false,
+    );
+  });
+
+  it("refuses to fold over an existing fold", () => {
+    const first = fold(conversation(), 5, 7, "task two summary");
+    assert.match(
+      String(resolveRange(index(first.branch), 5, 11, config)),
+      /overlaps fold f1/,
+    );
+    // A disjoint range still folds: f1's span is simply left out.
+    assert.notEqual(
+      typeof resolveRange(index(first.branch), 9, 11, config),
+      "string",
     );
   });
 });
 
 describe("nested folds and planUnfold", () => {
-  it("unfolds outermost first and restores each layer", () => {
+  it("unfolds disjoint folds independently, each restoring its own layer", () => {
     const first = fold(conversation(), 5, 7, "task two summary");
-    // Fold m5 and f1's summary (m6) through task three into f2.
-    const second = fold(first.branch, 5, 11, "tasks two and three");
-    const nested = index(second.branch);
+    const second = fold(first.branch, 9, 11, "task three summary");
+    const both = index(second.branch);
     assert.equal(second.plan.record.id, "f2");
-    assert.equal(
-      second.plan.record.prev[first.plan.record.summaryId] !== "none",
-      true,
-    );
+    assert.equal(both.activeFolds.size, 2);
 
-    assert.match(String(planUnfold(nested, "f1")), /inside f2/);
-
-    const out = planUnfold(nested, "f2");
+    const out = planUnfold(both, "f2");
     if (typeof out === "string") throw new Error(out);
     const restored = index(apply(second.branch, out));
     // Back to the state after f1 alone.
     assert.deepEqual(
       restored.visible.map((v) => v.ref),
-      [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16],
+      [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16],
     );
     const summary = restored.visible.find((v) => v.ref === 6)!;
     const content = (summary.messages[0] as { content: unknown }).content;
     assert.match(String(content), /\[fold f1/);
+    assert.equal(restored.activeFolds.size, 1);
 
     const inner = planUnfold(restored, "f1");
     if (typeof inner === "string") throw new Error(inner);
@@ -610,6 +697,37 @@ describe("nested folds and planUnfold", () => {
       "the original tool call is back",
     );
     assert.equal(raw.activeFolds.size, 0);
+  });
+
+  it("unfolds a legacy nested fold outermost first", () => {
+    const first = fold(conversation(), 5, 7, "task two summary");
+    const inner = index(first.branch);
+    const entries = inner.visible.filter((v) => v.ref >= 5 && v.ref <= 11);
+    const summaryEntry = entries.find((v) => v.ref === 6);
+    if (!summaryEntry) throw new Error("fixture");
+    const range = {
+      entries,
+      summaryEntry,
+      from: 5,
+      through: 11,
+      tokens: entries.slice(1).reduce((sum, e) => sum + e.tokens, 0),
+    };
+    const plan = planFold(inner, range, "legacy nested summary");
+    if (typeof plan === "string") throw new Error(plan);
+    const nested = apply(first.branch, plan);
+    assert.match(
+      String(planUnfold(index(nested), "f1")),
+      /f1 is inside f2; unfold f2 first/,
+    );
+    const outer = planUnfold(index(nested), "f2");
+    if (typeof outer === "string") throw new Error(outer);
+    const afterOuter = apply(nested, outer);
+    assert.equal(index(afterOuter).activeFolds.has("f1"), true);
+    const innerOut = planUnfold(index(afterOuter), "f1");
+    if (typeof innerOut === "string") throw new Error(innerOut);
+    const restored = index(apply(afterOuter, innerOut));
+    assert.equal(restored.activeFolds.size, 0);
+    assert.equal(restored.visible.find((v) => v.ref === 7)!.role, "toolResult");
   });
 
   it("refuses folds that compaction removed from context", () => {
@@ -691,6 +809,15 @@ describe("nested folds and planUnfold", () => {
 });
 
 describe("nudge", () => {
+  it("shows the savings in the nudge", () => {
+    const text = nudgeText(candidates(index(conversation()), config), config);
+    assert.match(text, /folding saves ~\d/);
+    assert.match(
+      text,
+      /keeps a range's prose verbatim and removes its tool output/,
+    );
+  });
+
   it("lists each finished task as a candidate", () => {
     const cands = candidates(index(conversation()), config);
     assert.deepEqual(
@@ -732,6 +859,28 @@ describe("nudge", () => {
         [5, 8],
         [9, 12],
       ],
+    );
+  });
+
+  it("does not offer a range whose tool output cannot cover fold overhead", () => {
+    const tiny = entry({
+      role: "toolResult",
+      toolCallId: "tiny",
+      toolName: "lookup",
+      content: [{ type: "text", text: "ok" }],
+      isError: false,
+    });
+    const branch = [
+      user("task"), // m1
+      call("tiny"), // m2
+      tiny, // m3
+      reply("done"), // m4
+      ...tail(), // m5..m8
+    ];
+    const cands = candidates(index(branch), { ...config, recentKeep: 0 });
+    assert.ok(
+      cands.every((c) => c.from !== 1),
+      "the tiny task would be refused by planFold",
     );
   });
 

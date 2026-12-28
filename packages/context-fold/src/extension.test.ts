@@ -309,7 +309,10 @@ describe("context-fold in a Pi session", () => {
       const all = folded.map(textOf).join("\n");
       assert.doesNotMatch(all, /RESULT-c2/, "folded tool output is gone");
       assert.match(all, /RESULT-c1/, "the first task is untouched");
-      assert.match(all, /\[fold f1: m\d+ to m\d+, the 3 messages after/);
+      assert.match(
+        all,
+        /\[fold f1: m\d+ to m\d+ — tool calls, their results, and thinking removed/,
+      );
       const summary = folded.find((m) =>
         textOf(m).includes("Did Y: lookup c2 succeeded"),
       );

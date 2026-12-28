@@ -62,7 +62,7 @@ export interface FoldRecord {
   from: number;
   /** The last message ref the fold covers; trailing assistant replies can push it past the requested end. */
   through: number;
-  /** Entries the fold edits: everything in the range after its first message. */
+  /** Entries the fold edits: omitted results, replaced replies, and the summary carrier. */
   entryIds: string[];
   /** The assistant entry whose content was replaced by the summary. */
   summaryId: string;
@@ -398,7 +398,7 @@ export interface ResolvedRange {
   from: number;
   /** The ref of the range's last message, past `to` when trailing replies join it. */
   through: number;
-  /** Tokens of the messages the fold hides, i.e. all but the first. */
+  /** Pre-fold tokens of the entries after the first (kept prose included). */
   tokens: number;
 }
 
@@ -439,6 +439,18 @@ export function resolveRange(
   const overlap = entries.filter((e) => claimed.has(e.entryId));
   if (overlap.length > 0) {
     return "The range overlaps another fold or unfold call in this turn.";
+  }
+
+  // Folds must not overlap: a range over entries an active fold already hides
+  // has nothing to gain (they are invisible), and unfolding two folds that
+  // share entries in the wrong order would restore stale states. This also
+  // keeps a fold from absorbing an earlier fold's summary — never re-fold a
+  // fold: each summary describes original content only.
+  const overlapping = [...index.activeFolds.values()].find((f) =>
+    f.entryIds.some((id) => entries.some((e) => e.entryId === id)),
+  );
+  if (overlapping) {
+    return `The range overlaps fold ${overlapping.id} (m${overlapping.from} to m${overlapping.through}); unfold it first or fold a range that leaves it out.`;
   }
 
   // Only a pair the model sees can be split. A call left without a result,
@@ -490,8 +502,159 @@ function describe(visible: VisibleEntry[], i: number): string {
   return "the first assistant reply";
 }
 
-export function foldHeader(id: string, range: ResolvedRange): string {
-  return `[fold ${id}: m${range.from} to m${range.through}, the ${range.entries.length - 1} messages after m${range.from} (~${range.tokens} tokens) folded into this summary. unfold("${id}") restores them.]`;
+export function foldHeader(
+  id: string,
+  range: ResolvedRange,
+  savedTokens: number,
+): string {
+  return `[fold ${id}: m${range.from} to m${range.through} — tool calls, their results, and thinking removed (~${formatK(savedTokens)} tokens); the prose below stays verbatim. unfold("${id}") restores the originals.]`;
+}
+
+/** ~1234 → "1.2K", ~980 → "980". */
+function formatK(tokens: number): string {
+  return tokens >= 1000 ? `${Math.round(tokens / 100) / 10}K` : String(tokens);
+}
+
+/** The visible text of an entry's messages: text blocks joined with blank lines. */
+function visibleText(messages: AgentMessage[]): string {
+  const parts: string[] = [];
+  for (const m of messages) {
+    if (m.role !== "assistant") continue;
+    for (const block of m.content) {
+      if (block.type === "text") parts.push(block.text);
+    }
+  }
+  return parts.join("\n\n");
+}
+
+/** True when the reply carries thinking or tool calls — the parts folds remove. */
+function hasToolActivity(messages: AgentMessage[]): boolean {
+  return messages.some(
+    (m) =>
+      m.role === "assistant" &&
+      m.content.some((b) => b.type === "toolCall" || b.type === "thinking"),
+  );
+}
+
+function toolNames(messages: AgentMessage[]): string[] {
+  const names: string[] = [];
+  for (const m of messages) {
+    if (m.role !== "assistant") continue;
+    for (const block of m.content) {
+      if (block.type === "toolCall") names.push(block.name);
+    }
+  }
+  return names;
+}
+
+/**
+ * Tokens a fold would remove from these entries: all of a tool result, and
+ * everything but the prose of an assistant reply. User and custom messages
+ * stay verbatim, so they contribute nothing.
+ */
+export function removableTokens(entries: VisibleEntry[]): number {
+  let sum = 0;
+  for (const e of entries) {
+    if (e.role === "toolResult") {
+      sum += e.tokens;
+      continue;
+    }
+    if (e.role !== "assistant") continue;
+    const text = visibleText(e.messages);
+    sum += Math.max(0, e.tokens - Math.ceil(text.length / 4));
+  }
+  return sum;
+}
+
+interface FoldDecision {
+  entry: VisibleEntry;
+  edit: EditDraft | undefined;
+  /** What the entry costs after the fold (itself when kept, else the replacement). */
+  postTokens: number;
+}
+
+function foldDecisions(
+  range: ResolvedRange,
+  id: string,
+): {
+  decisions: FoldDecision[];
+  carrierText: string | undefined;
+  postWithoutCarrier: number;
+} {
+  const decisions: FoldDecision[] = [];
+  let carrierText: string | undefined;
+
+  for (const e of range.entries.slice(1)) {
+    if (e.role === "user" || e.role === "custom") {
+      // Prose and the user's own words are the most damaging thing a
+      // summarizing fold can lose (transparent-compact, arXiv 2610.20116:
+      // 7-16pp fewer confident errors with prose kept verbatim) — keep them.
+      decisions.push({ entry: e, edit: undefined, postTokens: e.tokens });
+      continue;
+    }
+    if (e.role === "toolResult") {
+      // Tool output is the bulk of a turn and the safest thing to drop;
+      // its call is dropped with it, so no dangling references remain.
+      decisions.push({
+        entry: e,
+        edit: { targetId: e.entryId, replacement: null },
+        postTokens: 0,
+      });
+      continue;
+    }
+    // Assistant reply.
+    if (e === range.summaryEntry) {
+      carrierText = visibleText(e.messages);
+      continue; // decided below, once the savings are known
+    }
+    // pi-ai drops errored and aborted assistant replies from every request,
+    // so they neither cost tokens nor need an edit.
+    if (!e.messages.some(reachesModel)) {
+      decisions.push({ entry: e, edit: undefined, postTokens: 0 });
+      continue;
+    }
+    const body = visibleText(e.messages);
+    if (body && !hasToolActivity(e.messages)) {
+      decisions.push({ entry: e, edit: undefined, postTokens: e.tokens });
+      continue;
+    }
+    const replacement = body || placeholderText(id, e.messages);
+    decisions.push({
+      entry: e,
+      edit: { targetId: e.entryId, replacement: { content: replacement } },
+      postTokens: Math.ceil(replacement.length / 4),
+    });
+  }
+
+  const postWithoutCarrier = decisions.reduce(
+    (sum, d) => sum + d.postTokens,
+    0,
+  );
+  return { decisions, carrierText, postWithoutCarrier };
+}
+
+function carrierBaseText(
+  summary: string,
+  carrierText: string | undefined,
+): string {
+  return `${summary}${
+    carrierText
+      ? `\n\n--- Retained verbatim from the reply that carried this summary ---\n${carrierText}`
+      : ""
+  }`;
+}
+
+/**
+ * Minimum net savings of a fold (assuming an empty summary): used by the
+ * nudge to exclude ranges planFold would refuse once overhead is priced.
+ */
+function estimatedNetSavings(index: FoldIndex, range: ResolvedRange): number {
+  const id = `f${index.foldCount + 1}`;
+  const { carrierText, postWithoutCarrier } = foldDecisions(range, id);
+  const carrierBase = carrierBaseText("", carrierText);
+  return (
+    range.tokens - postWithoutCarrier - Math.ceil(carrierBase.length / 4) - 80
+  );
 }
 
 export function planFold(
@@ -502,35 +665,66 @@ export function planFold(
   const text = summary.trim();
   if (!text) return "The summary is empty.";
   const id = `f${index.foldCount + 1}`;
-  const content = `${foldHeader(id, range)}\n${text}`;
-  const summaryTokens = Math.ceil(content.length / 4);
-  if (summaryTokens >= range.tokens) {
-    return `The summary (~${summaryTokens} tokens) is not smaller than the range (~${range.tokens} tokens); fold a larger range or write a shorter summary.`;
+
+  // Transparent folds: prose stays verbatim, tool activity goes. Decide per
+  // folded entry from what the model currently sees, then price the whole
+  // plan — the header quotes the savings, so they must be known first.
+  const { decisions, carrierText, postWithoutCarrier } = foldDecisions(
+    range,
+    id,
+  );
+  // The carrier's replacement is the summary, the retained reply text, and a
+  // fixed-format header. The header quotes the savings, so its exact size
+  // depends on them; ~80 tokens bounds it and keeps the accounting honest
+  // without a circular dependency.
+  const carrierBase = carrierBaseText(text, carrierText);
+  const savedTokens =
+    range.tokens - postWithoutCarrier - Math.ceil(carrierBase.length / 4) - 80;
+  if (savedTokens <= 0) {
+    const removable = removableTokens(range.entries.slice(1));
+    return `Folding this range would save nothing: prose stays verbatim and the removable tool activity here is only ~${removable} tokens. Fold a larger range.`;
   }
 
-  const folded = range.entries.slice(1);
-  const edits: EditDraft[] = folded.map((e) => ({
-    targetId: e.entryId,
-    replacement: e === range.summaryEntry ? { content } : null,
-  }));
+  // The summary rides in an assistant reply. Its own text is retained inside
+  // the replacement, verbatim, so carrying the summary loses nothing.
+  const content = `${foldHeader(id, range, savedTokens)}\n\n${carrierBase}`;
+
+  const edits: EditDraft[] = [];
   const prev: FoldRecord["prev"] = {};
-  for (const e of folded) {
-    prev[e.entryId] = index.edits.has(e.entryId)
-      ? index.edits.get(e.entryId)!
+  for (const d of decisions) {
+    if (!d.edit) continue;
+    edits.push(d.edit);
+    prev[d.entry.entryId] = index.edits.has(d.entry.entryId)
+      ? index.edits.get(d.entry.entryId)!
       : "none";
   }
+  edits.push({
+    targetId: range.summaryEntry.entryId,
+    replacement: { content },
+  });
+  prev[range.summaryEntry.entryId] = index.edits.has(range.summaryEntry.entryId)
+    ? index.edits.get(range.summaryEntry.entryId)!
+    : "none";
   const record: FoldRecord = {
     kind: "fold",
     id,
     from: range.from,
     through: range.through,
-    entryIds: folded.map((e) => e.entryId),
+    entryIds: edits.map((e) => e.targetId),
     summaryId: range.summaryEntry.entryId,
     prev,
     originalTokens: range.tokens,
-    summaryTokens,
+    summaryTokens: postWithoutCarrier + Math.ceil(content.length / 4),
   };
   return { record, edits };
+}
+
+function placeholderText(id: string, messages: AgentMessage[]): string {
+  const names = toolNames(messages);
+  const what = names.length
+    ? `ran ${names.join(", ")} — output removed`
+    : "content removed";
+  return `[fold ${id}: ${what}; unfold("${id}") to restore]`;
 }
 
 export function planUnfold(
@@ -585,7 +779,12 @@ export interface Candidate {
   to: number;
   messages: number;
   tokens: number;
-  /** Tokens of the messages it would hide that lie past the last nudge. */
+  /**
+   * Estimated net tokens folding would save with an empty summary: removable
+   * content minus placeholder, carrier, and header costs.
+   */
+  saves: number;
+  /** Tokens folding would remove that lie past the last nudge. */
   newTokens: number;
   toolShare: number;
 }
@@ -597,9 +796,6 @@ export interface Candidate {
 export function candidates(index: FoldIndex, config: Config): Candidate[] {
   const out: Candidate[] = [];
   const { visible } = index;
-  const summaryIds = new Set(
-    [...index.activeFolds.values()].map((f) => f.summaryId),
-  );
   const starts: number[] = [];
   visible.forEach((v, i) => {
     if (v.role === "user" || v.role === "custom") starts.push(i);
@@ -612,17 +808,20 @@ export function candidates(index: FoldIndex, config: Config): Candidate[] {
     if (!lastTagged) continue;
     const range = resolveRange(index, visible[i]!.ref, lastTagged.ref, config);
     if (typeof range === "string") continue;
-    // An existing fold is not worth offering again, and neither is a range
-    // too small for any summary to beat: planFold would refuse both.
-    if (summaryIds.has(range.summaryEntry.entryId)) continue;
-    if (range.tokens <= Math.ceil(foldHeader("f0", range).length / 4)) continue;
+    // Price candidates the way planFold does, with an empty summary: a range
+    // whose net savings are non-positive would be refused, so don't offer it.
+    const saves = estimatedNetSavings(index, range);
+    if (saves <= 0) continue;
     const hidden = range.entries.slice(1);
     out.push({
       from: range.from,
       to: range.through,
       messages: range.entries.length,
       tokens: range.tokens,
-      newTokens: sumTokens(hidden.filter((e) => e.ref > index.nudgeThrough)),
+      saves,
+      newTokens: removableTokens(
+        hidden.filter((e) => e.ref > index.nudgeThrough),
+      ),
       toolShare:
         range.tokens > 0
           ? sumTokens(hidden.filter((e) => e.role === "toolResult")) /
@@ -660,11 +859,11 @@ export function nudgeText(cands: Candidate[], config: Config): string {
     .sort((a, b) => a.from - b.from);
   const lines = top.map(
     (c) =>
-      `- m${c.from} to m${c.to}: ${c.messages} messages, ~${c.tokens} tokens, ${Math.round(c.toolShare * 100)}% tool output`,
+      `- m${c.from} to m${c.to}: ${c.messages} messages, ~${formatK(c.tokens)} tokens, folding saves ~${formatK(c.saves)} (${Math.round(c.toolShare * 100)}% tool output)`,
   );
   return [
     "<context-fold>",
-    "Efficiency note, not an overflow warning: these earlier ranges can be folded with the fold tool.",
+    "Efficiency note, not an overflow warning: folding keeps a range's prose verbatim and removes its tool output.",
     "Fold the ones the current step no longer needs, at a natural pause; skip any you still rely on.",
     ...lines,
     "</context-fold>",

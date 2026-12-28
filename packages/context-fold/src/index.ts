@@ -147,14 +147,15 @@ function register(pi: ExtensionAPI, config: Config) {
     name: "fold",
     label: "Fold",
     description:
-      "Fold an inclusive range of earlier messages into a summary, using the [mN] tags on messages. " +
+      "Fold an inclusive range of earlier messages, using the [mN] tags on messages. " +
       "The range must start at a user message, which stays as it is; assistant replies after `to` are included up to the next tagged message. " +
-      "The summary replaces everything after the first message, later user messages included, so carry their requests and constraints into it. " +
+      "Folds are transparent: user and assistant prose in the range stays verbatim, while tool calls, their results, and thinking are removed and only your summary describes them. " +
+      "Later user messages stay too, so do not restate them in the summary. " +
       "Every tool call and its result must be both inside or both outside. The originals stay stored; unfold restores them.",
     promptSnippet: "Fold finished parts of the conversation into a summary",
     promptGuidelines: [
       "Use fold to collapse earlier messages the current step no longer needs (finished subtasks, exploration, verbose tool output whose result you have already used). Do not fold anything you still rely on.",
-      "In fold summaries keep exact file paths with line numbers, signatures and key code lines, exact error messages, decisions with their reasons, exact values, the user's constraints, and open questions. Drop raw logs, repeated reads, and the path to a conclusion; for dead ends keep only the lesson. Record only what the folded messages show: no conclusions, plans or guesses they do not contain.",
+      "A fold keeps user and assistant prose verbatim and removes tool calls, results, and thinking. Write the summary about what was removed: which tools ran and why, key outputs, exact error messages, file paths with line numbers, and outcomes. Drop raw logs and repeated reads; for dead ends keep only the lesson. Record only what the folded messages show: no conclusions, plans or guesses they do not contain.",
       "The [mN] tags are references for the fold tool only; never mention them to the user.",
       'If you need the exact content of a fold, call unfold with its id (for example "f3") instead of guessing.',
     ],
@@ -165,7 +166,7 @@ function register(pi: ExtensionAPI, config: Config) {
       to: Type.String({ description: 'Last message ref, e.g. "m30"' }),
       summary: Type.String({
         description:
-          "Dense summary that replaces the range; it is all you will see of it",
+          "Dense summary of what was removed (the tool activity); the prose of the range is kept, so do not restate it",
       }),
     }),
     async execute(toolCallId, params, _signal, _onUpdate, ctx) {
