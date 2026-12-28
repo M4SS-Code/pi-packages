@@ -1,6 +1,6 @@
 {
   "name": "@m4ss/pi-context-fold",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Let the model fold finished parts of a Pi conversation into summaries and restore them on demand, using Pi's context edits",
   "license": "MIT",
   "author": "Paolo Barbolini <paolo.barbolini@m4ss.net>",
